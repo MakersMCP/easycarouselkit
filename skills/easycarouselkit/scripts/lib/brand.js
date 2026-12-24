@@ -607,6 +607,7 @@ function readBrand({ brand = null, fonts = null, logo = null, given = {}, earlie
     color,
     colors: given.color ? [{ hex: given.color, role: "given" }, ...colors.filter((one) => one.hex !== given.color)] : colors,
     theme,
+    ...(given.theme ? { themed: true } : {}),
     fonts: set,
     logo: marks.length ? { files: marks } : null,
     logoFile: logo !== null && logo !== "none" ? marks[0].file : null,

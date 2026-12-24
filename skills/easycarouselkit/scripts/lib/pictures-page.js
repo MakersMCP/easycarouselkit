@@ -92,9 +92,20 @@ function edgeOf(canvas) {
   const inked = all.filter((pixel) => pixel[3] > 127);
   const mean = [0, 1, 2].map((k) => (inked.length ? inked.reduce((sum, pixel) => sum + pixel[k], 0) / inked.length : 255));
   const near = inked.filter((pixel) => mean.every((value, k) => Math.abs(pixel[k] - value) < 12));
-  // The share of it that is solid: little of a drawing in lines, most of a window with round corners.
-  const solid = data.filter((value, at) => at % 4 === 3 && value > 200).length / (64 * 64);
-  return { edge: hexOf(mean), flat: near.length / all.length > 0.85, solid, sides: sidesSeen(data) };
+  return { edge: hexOf(mean), flat: near.length / all.length > 0.85, solid: solidOf(data), sides: sidesSeen(data) };
+}
+
+// How much of the box around what is solid is solid: little of a drawing in lines, most of a window
+// with round corners, whatever empty edge or shadow is around it. 0 where all of it has one color, as
+// a sign filled with it is nothing but its shape.
+function solidOf(data) {
+  const inside = Array.from({ length: 64 * 64 }, (_, at) => at).filter((at) => data[at * 4 + 3] > 200);
+  if (inside.length === 64 * 64) return 1;
+  const middle = [0, 1, 2].map((k) => inside.reduce((sum, at) => sum + data[at * 4 + k], 0) / inside.length);
+  if (inside.filter((at) => middle.every((value, k) => Math.abs(data[at * 4 + k] - value) < 12)).length > 0.97 * inside.length) return 0;
+  const [across, down] = [inside.map((at) => at % 64), inside.map((at) => at >> 6)];
+  const long = (some) => Math.max(...some) - Math.min(...some) + 1;
+  return inside.length ? inside.length / (long(across) * long(down)) : 0;
 }
 
 // The mean color of each side of a picture seen as 64 by 64: of its outermost row, or,
@@ -386,7 +397,7 @@ function withoutFont(all, rules) {
 
 // The page itself, with all of them in it.
 const FUNCTIONS = [
-  given, opened, drawn, prepare, look, seen, seeThrough, edgeOf, sidesSeen, hexOf, base64, parts,
+  given, opened, drawn, prepare, look, seen, seeThrough, edgeOf, solidOf, sidesSeen, hexOf, base64, parts,
   judge, judged, plainCss, addresses, rulesOf, pixels, drawnElements, withoutFont,
 ];
 const SCRIPT = FUNCTIONS.map(String).join("\n").replace(/<\/(script)/gi, "<\\/$1");

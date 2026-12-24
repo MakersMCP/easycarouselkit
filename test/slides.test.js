@@ -194,6 +194,9 @@ test("a logo of several colors that the dark page shows and its tone does not ha
   for (const colors of [["#ff7a1c", "#ffffff"], ["#111111", "#2563eb"], ["#2563eb"]]) {
     assert.deepEqual(coverOf(two(colors))[0], ["#111111", "#323232"], colors.join());
   }
+  // A carousel that begins with a photo has that logo on its first slide too: the page is under the words there.
+  const photo = (on) => made("# Bread\n![x](wide.png)", { on, theme: "dark" }).fields.map(({ color }) => color).at(-1);
+  assert.deepEqual([photo(two(["#2563eb", "#ffffff"])), photo(two(["#ff7a1c", "#ffffff"]))], ["#111111", "#323232"]);
 });
 
 test("a picture stands where its shape puts it, on a field it does not run into", () => {

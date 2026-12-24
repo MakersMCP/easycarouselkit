@@ -417,9 +417,10 @@ function missingColor(look, brand, done) {
   const single = done.every(({ fields }) => new Set(fields).size < 2);
   const why = look.unused(brand)
     ? `The color ${color} can hardly be told from the ground ${ground}, so no slide has it`
-    : `No slide has the color ${color}, as ${single ? "these words stand on one field" : "the small words or the picture on these slides could not be seen on it"}`;
-  // With a theme that is not the color's, a ground becomes the color of the words (brand.js).
-  const alone = brand.theme && (brand.theme === "dark") !== isDark(color) ? ", without \"theme\"," : "";
+    : `No slide has the color ${color}, as ${single ? `${done.length === 1 ? "this slide has" : "each of these slides has"} one field` : "the small words or the picture on these slides could not be seen on it"}`;
+  // With a theme that is not the color's, a ground becomes the color of the words (brand.js). A page
+  // that is dark by its ground alone goes with that ground.
+  const alone = brand.themed && (brand.theme === "dark") !== isDark(color) ? ", without \"theme\"," : "";
   return [note("brand", `${why}. Give it as "ground"${alone} to have the page in it.`)];
 }
 

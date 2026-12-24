@@ -38,6 +38,25 @@ test("a picture is found by its name in the places given, the first that has it,
   ]);
 });
 
+// Two shots of one name from two folders: the second was said to be named nowhere, on a slide that names it.
+test("a second picture of a name the outline has is told as that, and a long name is told whole where it has to be written", () => {
+  const [mon, tue] = [folder({ "1.png": PIC }), folder({ "1.png": PICTURES["turned.jpg"], "2.png": PIC })];
+  const got = find(["1.png"], [path.join(mon, "1.png"), path.join(tue, "1.png")]);
+  assert.equal(at(got, "1.png"), path.join(mon, "1.png"));
+  assert.deepEqual(got.notes.map((one) => one.words), [
+    "More than one picture given has the name 1.png, and the first was taken; give each a name of its own.",
+  ]);
+  const more = find(["1.png"], [path.join(mon, "1.png"), path.join(tue, "1.png"), path.join(tue, "2.png")]);
+  assert.deepEqual(more.notes.map((one) => one.words.split(";")[0]), [
+    "More than one picture given has the name 1.png, and the first was taken",
+    "2.png was given and is on no slide, as the outline does not name it",
+  ]);
+  const long = `${"a tap that drips into a red bucket, ".repeat(3)}photo.png`;
+  const [words] = find(["1.png"], [path.join(mon, "1.png"), path.join(folder({ [long]: PIC }), long)]).notes.map((one) => one.words);
+  assert.ok(words.endsWith(`write ![what it shows](${long}) where it goes.`), words);
+  assert.ok(words.length < 2 * long.length + 60, "and cut where it is only named");
+});
+
 test("a picture that was given and is on no slide is told by its name, with how a slide gets it; what else lies in a folder is not", () => {
   const place = folder({ "a.png": PIC, "b.png": PIC, "c d.png": PIC, "\u202egnp.png": PIC });
   const said = (names, first, options) => {
@@ -182,8 +201,25 @@ test("a file given as a place stands for its folder, and files with names of a s
     find(["x.png"], file("a1_pictures_1")).notes[0].words,
     /^The picture given has a name of its own, so it was taken for the one the outline names: a1_pictures_1 for x\.png\.$/,
   );
-  // Two names and one file: nobody can say for which it is.
-  assert.deepEqual(words(find(["x.png", "y.png"], file("a1_pictures_1"))).length, 2);
+  // One file given twice stands for two pictures, or for the one there is.
+  const [one, two] = [file("a1_pictures_1"), file("a1_pictures_2")];
+  const twice = find(["x.png", "y.jpg", "z.png"], [one, two, one]);
+  assert.deepEqual([twice.faults, ["x.png", "y.jpg", "z.png"].map((name) => at(twice, name))], [[], [one, two, one]]);
+  assert.match(twice.notes[0].words, /: a1_pictures_1 for x\.png, a1_pictures_2 for y\.jpg and a1_pictures_1 for z\.png\.$/);
+  assert.equal(at(find(["x.png"], [one, one]), "x.png"), one);
+  // As many as the names without a file, or nobody can say which is for which: how many there are is told.
+  assert.deepEqual(
+    words(find(["x.png", "y.png"], one)),
+    ["x.png", "y.png"].map((name) => `${name} is not beside ${one}; give the folder it lies in as pictures, or one file for each of the 2 pictures missing, in the outline's order: 1 with another name was given`),
+  );
+  assert.deepEqual(
+    words(find(["x.png"], [one, two])),
+    ["x.png is not in any of the 2 places given; give the folder it lies in as pictures, or one file for it: 2 with other names were given"],
+  );
+  assert.match(words(find(["x.png", "y.png", "z.png"], [one, one]))[2], /each of the 3 pictures missing, in the outline's order: 2 with other names were given$/);
+  assert.deepEqual(
+    words(find(["x.png"], file("other.png"), { last: "." })), [], "a single file is taken for a single name, whatever it is called",
+  );
   // A folder's files stand for no name.
   assert.deepEqual(words(find(["x.png"], folder({ "z.png": PIC }))).length, 1);
 });

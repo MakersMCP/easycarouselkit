@@ -152,7 +152,10 @@ function faultsOf(raws, { refused, open, labels }, found) {
   for (const line of open) say(REFUSED.comment, { slide: raws.filter(({ n }) => n <= line).length || null, line });
   const numbers = new Map(raws.map((raw, i) => [raw, i + 1]));
   for (const { slide, what, line } of refused) say(REFUSED[what], { slide: numbers.get(slide), line });
-  const last = card && found.holds ? found.faults.reduce((one, next) => (one.line > next.line ? one : next)) : null;
+  // The last of the faults in what the slide holds: one in how a line is written, a link for one, has no use for the hint.
+  const last = card && found.holds
+    ? found.faults.filter((one) => one.judged).reduce((one, next) => (one && one.line > next.line ? one : next), null)
+    : null;
   for (const one of found.faults) say(
     one === last ? `${one.words}; ${ANOTHER}` : one.words, { slide: one.slide, line: one.line, kind: one.judged ? one.judged.kind : null },
   );

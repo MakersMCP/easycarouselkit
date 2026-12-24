@@ -238,6 +238,23 @@ test("the summary names what was made, every word of every slide with its kind, 
   assert.equal(summary(JSON.parse(toJson(made)), TOLD), summary(made, TOLD));
 });
 
+// makersmcp and its hosted service call the kit so, and hand CAROUSEL.md on as it is: the folder and the
+// script are those of a server there, and mean nothing to the person who reads it.
+test("CAROUSEL.md of a call that came through stdin names no folder and no command for a change", () => {
+  const made = facts(done(LEAK));
+  const told = { ...TOLD, dir: "/srv/jobs/8c1f/easycarouselkit", next: "/srv/jobs/8c1f/easycarouselkit-2", program: "node ../../srv/kits/easycarouselkit.js" };
+  const [before, change] = carouselMarkdown(made, { ...told, piped: true }).split("## To change it\n");
+  assert.equal(
+    change,
+    "\nThe outline is `source/outline.md`. Make the same call again with this folder, or its `carousel.json`, as `carousel`, and beside it only what is new, as `outline` with every slide in it. "
+      + "Without `outline` the words are taken from `source/outline.md` as it is by then.\n",
+  );
+  assert.doesNotMatch(before, /srv|--params/);
+  const [same, byHand] = carouselMarkdown(made, told).split("## To change it\n");
+  assert.equal(same, before);
+  assert.ok(byHand.includes('"carousel":"/srv/jobs/8c1f/easycarouselkit"') && byHand.includes("--params-once"));
+});
+
 test("a single card, more slides than a place takes, several sheets and a folder given by hand each change their line", () => {
   const card = summary(facts(done("# 31 litres", { pdf: "none" })), { ...TOLD, next: "out-2", dir: "out" });
   assert.match(card, /^1 slide of 1080 x 1350 in out\.\n 1 number {3}31 \| litres\n/);

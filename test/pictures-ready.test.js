@@ -191,16 +191,21 @@ test("two names of one file are one file in source/, and the same picture twice 
 // A screenshot with round corners was taken for a drawing in lines, and its dark slide became a white one.
 test("of a see-through picture it is told how much of it is solid: most of a window with round corners, little of a drawing in lines", chrome, async () => {
   const far = (x, y) => Math.hypot(Math.max(0, 14 - Math.min(x, 127 - x)), Math.max(0, 14 - Math.min(y, 127 - y)));
-  const window = (x, y) => (far(x, y) > 14 ? [0, 0, 0, 0] : [30, 30, 30, 255]);
+  const text = (x, y) => x > 20 && x < 100 && y > 40 && y < 52;
+  const window = (x, y) => (far(x, y) > 14 ? [0, 0, 0, 0] : text(x, y) ? [220, 220, 220, 255] : [30, 30, 30, 255]);
+  // The same with the wide soft edge a Mac draws around a small window, and a sign filled with one color.
+  const inside = (x, y) => x >= 32 && x < 96 && y >= 40 && y < 88;
+  const shadow = (x, y) => (inside(x, y) ? (y > 50 && y < 60 && x > 40 && x < 80 ? [220, 220, 220, 255] : [30, 30, 30, 255]) : [0, 0, 0, 60]);
+  const sign = (x, y) => (Math.hypot(x - 64, y - 64) < 60 ? [30, 30, 30, 255] : [0, 0, 0, 0]);
   const lines = (x, y) => (Math.abs(Math.hypot(x - 64, y - 64) - 50) < 4 ? [30, 30, 30, 255] : [0, 0, 0, 0]);
   const svg = (inside) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">${inside}</svg>`;
   const got = await prepare({
-    "window.png": png(128, 128, window), "lines.png": png(128, 128, lines), "photo.png": png(128, 128, [30, 30, 30, 255]),
-    "window.svg": svg('<rect width="128" height="128" rx="14"/>'), "lines.svg": svg('<circle cx="64" cy="64" r="50" fill="none" stroke="#111" stroke-width="8"/>'),
+    "window.png": png(128, 128, window), "lines.png": png(128, 128, lines), "shadow.png": png(128, 128, shadow), "sign.png": png(128, 128, sign), "photo.png": png(128, 128, [30, 30, 30, 255]),
+    "window.svg": svg('<rect width="128" height="128" rx="14"/><rect x="20" y="40" width="80" height="12" fill="#ddd"/>'), "lines.svg": svg('<circle cx="64" cy="64" r="50" fill="none" stroke="#111" stroke-width="8"/>'),
   });
   const told = Object.fromEntries([...got.pictures].map(([name, { clear, solid }]) => [name, [clear, solid > 0.9 ? "most" : solid < 0.3 ? "little" : solid]]));
   assert.deepEqual(told, {
-    "window.png": [true, "most"], "lines.png": [true, "little"], "photo.png": [false, "most"], "window.svg": [true, "most"], "lines.svg": [true, "little"],
+    "window.png": [true, "most"], "lines.png": [true, "little"], "shadow.png": [true, "most"], "sign.png": [true, "little"], "photo.png": [false, "most"], "window.svg": [true, "most"], "lines.svg": [true, "little"],
   });
 });
 

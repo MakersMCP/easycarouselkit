@@ -321,6 +321,25 @@ function lookSection({ look, sign }) {
   return [...lines, ""];
 }
 
+// How the next one is made. The program that called through stdin has a way of its own for that, and hands
+// this file on to people who know neither its folder nor the script (makersmcp's hosted service does).
+function changing(told) {
+  const outline = file("source/outline.md");
+  const without = `Without \`outline\` the words are taken from ${outline} as it is by then.`;
+  if (told.piped) return [
+    "## To change it",
+    "",
+    `The outline is ${outline}. Make the same call again with this folder, or its ${file("carousel.json")}, as \`carousel\`, and beside it only what is new, as \`outline\` with every slide in it. ${without}`,
+  ];
+  return [
+    "## To change it",
+    "",
+    `The outline is ${outline}. Write these parameters to a new file and run ${code(runOf(told))} from the folder this run was started in; it removes that file once it has read it. ${without}`,
+    "",
+    `- ${code(changeOf(told))}`,
+  ];
+}
+
 function carouselMarkdown(made, told) {
   const first = made.slides.map((slide) => slide.words[0]).find(Boolean);
   const notes = made.notes.length ? ["## To look at", "", ...made.notes.map(({ words }) => `- ${md(words)}`), ""] : [];
@@ -339,11 +358,7 @@ function carouselMarkdown(made, told) {
     ...made.slides.flatMap(slideSection),
     ...posting(made),
     ...lookSection(made),
-    "## To change it",
-    "",
-    `The outline is ${file("source/outline.md")}. Write these parameters to a new file and run ${code(runOf(told))} from the folder this run was started in; it removes that file once it has read it. Without \`outline\` the words are taken from ${file("source/outline.md")} as it is by then.`,
-    "",
-    `- ${code(changeOf(told))}`,
+    ...changing(told),
   ];
   return terminal(`${lines.join("\n")}\n`);
 }

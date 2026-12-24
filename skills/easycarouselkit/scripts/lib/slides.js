@@ -92,7 +92,8 @@ function partsOf(slide, brand, set, picture) {
   const files = brand.logo?.files || [];
   const home = brand.logoFile ? null : brand.home || G;
   const shown = (color) => files.some((file) => file.one) || logoOn(files, color, home).own;
-  const [front, strip] = page1 === G && files.length && !shown(strip1) && shown(G) ? [strip1, G] : [page1, strip1];
+  const lone = page1 === G && files.length > 0 && !shown(strip1) && shown(G);
+  const [front, strip] = lone ? [strip1, G] : [page1, strip1];
   // The field below the words where it is not the ground: where a sign has to stand, in
   // small letters, it has to carry them.
   const S = set.sign ? signed : C;
@@ -200,7 +201,7 @@ function partsOf(slide, brand, set, picture) {
   const whole = (color, html) => page([{ cls: "one", seams: [H] }], field("up", color, html));
 
   return {
-    slide, brand, set, picture, W, H, seenHeight, up, down, C, K, G, S, front, strip, said, saidAlone, lit, ink, carries, below, behind,
+    slide, brand, set, picture, W, H, seenHeight, up, down, C, K, G, S, lone, front, strip, said, saidAlone, lit, ink, carries, below, behind,
     field, large, small, list, mark, row, foot, page, whole, ...wordsOf(slide),
   };
 }
@@ -354,13 +355,13 @@ const imageHtml = ({ src }) => (src ? `<img src="${escaped(src)}" alt="">` : "")
 
 // One picture, never cut unless "fill" was written, always at an edge of the slide.
 function picture(parts) {
-  const { slide, set, W, H, seenHeight, C, K, G, S, lit, ink, behind, words, lines, brief } = parts;
+  const { slide, set, W, H, seenHeight, C, K, G, S, lone, lit, ink, behind, words, lines, brief } = parts;
   const { large, small, mark, row, field, page, up, down } = parts;
   const shown = lookAt(parts, slide.picture);
   const { fill } = slide.picture;
   const { top, right, bottom, left } = shown.sides;
   const all = [top, right, bottom, left];
-  const order = [S, K, G];
+  const order = lone ? [G, S, K] : [S, K, G];
   const signed = Boolean(set.sign);
   // --most-wide and --most-high: a small one is drawn at most at twice its own size, but an .svg,
   // which has no pixels, as large as there is room: an icon of 24 by 24 was a speck.

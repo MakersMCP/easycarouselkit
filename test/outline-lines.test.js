@@ -453,6 +453,10 @@ test("a single slide begun with its sign is told what is wrong with it first, an
   const two = wrong("# a [x](y)\n- a\n- b\n![p](p.png)\nl\nm");
   assert.equal(two.split(begins).length, 2, two);
   assert.ok(two.endsWith(begins), two);
+  // Behind what the slide holds too much of, and not behind how a line of it is written.
+  const link = wrong(`# A${items}\n[Read more](https://hopla.example)`);
+  assert.ok(link.includes(`go on with the rest on the next slide; ${begins}`), link);
+  assert.equal(link.split(begins).length, 2, link);
   // Without the sign, or with "## " under it, it reads as a text that was meant to have more.
   for (const text of ["a\nb\nc\nd\ne\nf", "# Why\na line\n## What went wrong\nb\n## What we did\nc"]) {
     assert.match(wrong(text), /^The whole text is one slide\. A slide begins with "# "/, text);

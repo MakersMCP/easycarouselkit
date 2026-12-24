@@ -147,12 +147,17 @@ test("a color by hand that is on no slide is told with what helps, unless it is 
   ]);
   assert.deepEqual(await given("#111111", { theme: "dark" }), [[], null, "dark"]);
   assert.deepEqual(await given("#ff7a1c", { outline: "# quote:\n> Water finds a way\n" }), [
-    [`No slide has the color #ff7a1c, as these words stand on one field. ${helps}`], "#ff7a1c", "light",
+    [`No slide has the color #ff7a1c, as this slide has one field. ${helps}`], "#ff7a1c", "light",
   ]);
   assert.deepEqual(await given("#ff7a1c"), [[], "#ff7a1c", "light"]);
   // With a theme it is not of, a ground becomes the color of the words, so the advice is to leave that out.
-  assert.deepEqual((await given("#fff4e0", { outline: "# quote:\n> Water finds a way\n", theme: "dark" }))[0], [
-    'No slide has the color #fff4e0, as these words stand on one field. Give it as "ground", without "theme", to have the page in it.',
+  const quotes = "# quote:\n> Water finds a way\n\n# quote:\n> and takes it\n";
+  assert.deepEqual((await given("#fff4e0", { outline: quotes, theme: "dark", themed: true }))[0], [
+    'No slide has the color #fff4e0, as each of these slides has one field. Give it as "ground", without "theme", to have the page in it.',
+  ]);
+  // A page that is dark by its ground alone: nobody gave a theme that could be left out.
+  assert.deepEqual((await given("#fff4e0", { outline: quotes, ground: "#111111", ink: "#ffffff", theme: "dark" }))[0], [
+    'No slide has the color #fff4e0, as each of these slides has one field. Give it as "ground" to have the page in it.',
   ]);
   // Two fields, and neither is it, as the small sign cannot be read there. It was said to be one.
   const signed = { outline: "# text: Water finds a way\nand takes it", sign: "@hopla", ink: "#3a3a3a" };

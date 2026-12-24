@@ -108,11 +108,12 @@ function finder(place) {
 }
 
 // The places of a call: the folders names are looked for in, a file standing for its
-// own, and the files that were given themselves, in their order, each with the name it
-// was given by.
+// own, and the files that were given themselves: each once with the name it was given
+// by, and all in their order, one that was given twice there twice.
 function openPlaces(places, faults) {
   const finders = [];
   const files = new Map();
+  const inOrder = [];
   const known = new Set();
   for (const place of places) {
     let stat;
@@ -125,6 +126,7 @@ function openPlaces(places, faults) {
     if (!stat.isDirectory()) {
       const real = fs.realpathSync(place);
       if (!files.has(real)) files.set(real, path.basename(place));
+      inOrder.push(real);
     }
     const dir = stat.isDirectory() ? place : path.dirname(place);
     const real = fs.realpathSync(dir);
@@ -132,7 +134,7 @@ function openPlaces(places, faults) {
     known.add(real);
     finders.push(finder(dir));
   }
-  return { finders, files };
+  return { finders, files, inOrder };
 }
 
 // Every picture the slides name, in order, each name once with the slide it is first
@@ -162,7 +164,7 @@ function unusedNote(names) {
   const [is, it] = names.length === 1 ? ["was given and is", "it"] : ["were given and are", "them"];
   return note(
     "picture",
-    `${list(said)}${names.length > 6 ? " and others" : ""} ${is} on no slide, as the outline does not name ${it}; write ![what it shows](${said[0]}) where it goes.`,
+    `${list(said)}${names.length > 6 ? " and others" : ""} ${is} on no slide, as the outline does not name ${it}; write ![what it shows](${shown(names[0])}) where it goes.`,
   );
 }
 
@@ -170,7 +172,8 @@ function unusedNote(names) {
 // the call, then among an earlier carousel's by the name its outline gave them, then
 // in the folder the run started in. Files that were given under names no outline has,
 // as a service that fetched them names them, are taken in their order where just as
-// many names are found nowhere.
+// many names are found nowhere; one that was given twice stands for two of them, or for
+// the one there is.
 function findPictures(slides, { places, earlier = null }) {
   const faults = [];
   const notes = [];
@@ -221,17 +224,27 @@ function findPictures(slides, { places, earlier = null }) {
 
   const taken = new Set([...got.values()].map((one) => one.file));
   const left = [...first.files.keys()].filter((file) => !taken.has(file));
-  if (gone.length && left.length === gone.length && !outside.length) {
-    gone.forEach((one, at) => got.set(one.name, { file: left[at], kept: null }));
+  const inOrder = first.inOrder.filter((file) => !taken.has(file));
+  const row = [inOrder, left].find((files) => files.length === gone.length);
+  if (gone.length && row && !outside.length) {
+    gone.forEach((one, at) => got.set(one.name, { file: row[at], kept: null }));
     notes.push(
       note(
         "picture",
-        `${left.length === 1 ? "The picture given has a name of its own, so it was taken for the one" : "The pictures given have names of their own, so they were taken in their order for those"} the outline names: ${list(gone.slice(0, 6).map((one, at) => `${shown(cut(path.basename(left[at]), 60))} for ${shown(cut(one.name, 60))}`))}${gone.length > 6 ? ", and so on" : ""}.`,
+        `${row.length === 1 ? "The picture given has a name of its own, so it was taken for the one" : "The pictures given have names of their own, so they were taken in their order for those"} the outline names: ${list(gone.slice(0, 6).map((one, at) => `${shown(cut(path.basename(row[at]), 60))} for ${shown(cut(one.name, 60))}`))}${gone.length > 6 ? ", and so on" : ""}.`,
       ),
     );
   } else {
-    for (const one of gone) faults.push(fault(`${shown(cut(one.name, 120))} is not ${whereNot(places)}`, one.at));
-    if (left.length) notes.push(unusedNote(left.map((file) => first.files.get(file))));
+    const where = whereNot(places, { gone: gone.length, left: inOrder.length, file: first.files.size > 0 });
+    for (const one of gone) faults.push(fault(`${shown(cut(one.name, 120))} is not ${where}`, one.at));
+    // A second file of a name the outline has: the first was taken for it.
+    const said = new Set([...got.keys()].flatMap((name) => [name, decoded(name)]).map((name) => folded(path.posix.basename(name))));
+    const names = left.map((file) => first.files.get(file));
+    const twins = names.filter((name) => said.has(folded(name)));
+    if (twins.length) notes.push(
+      note("picture", `More than one picture given has the name ${shown(cut(twins[0], 60))}, and the first was taken; give each a name of its own.`),
+    );
+    if (twins.length < names.length) notes.push(unusedNote(names.filter((name) => !twins.includes(name))));
   }
 
   const kept = [];
@@ -255,11 +268,16 @@ function findPictures(slides, { places, earlier = null }) {
   return { faults, notes, files };
 }
 
-// Where a picture is not, and what to do.
-function whereNot({ first, last }) {
-  if (first.length > 1) return `in any of the ${grouped(first.length)} places given; give the folder it lies in as pictures`;
-  if (first.length) return `in ${named(first[0])}; give the folder it lies in as pictures`;
-  return last === null ? "in the earlier carousel; give the folder it lies in as pictures" : "in the folder the run started in; give the folder it lies in as pictures";
+// Where a picture is not, and what to do. Where files were given that the outline does
+// not name, both numbers are told, as such files are taken only when they are the same.
+function whereNot({ first, last }, { gone, left, file }) {
+  const folder = "give the folder it lies in as pictures";
+  const others = left
+    ? `, or one file for ${gone === 1 ? "it" : `each of the ${grouped(gone)} pictures missing, in the outline's order`}: ${left === 1 ? "1 with another name was" : `${grouped(left)} with other names were`} given`
+    : "";
+  if (first.length > 1) return `in any of the ${grouped(first.length)} places given; ${folder}${others}`;
+  if (first.length) return `${file ? "beside" : "in"} ${named(first[0])}; ${folder}${others}`;
+  return `${last === null ? "in the earlier carousel" : "in the folder the run started in"}; ${folder}`;
 }
 
 // { type, size } of a picture's file, or { wrong }, what is wrong with it and what to
