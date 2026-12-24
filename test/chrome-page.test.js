@@ -64,22 +64,55 @@ test("two pages open at once are both drawn, though one alone can be in front", 
   for (const page of pages) await page.close();
 });
 
-test("a script that throws, one that does not end, and a page whose process ends are errors at once, and the browser goes on", chrome, async () => {
+test("a script that throws, one that does not end and a call Chrome refuses are errors at once, and the page goes on", chrome, async () => {
   const page = await browser.openPage("<!doctype html><title>x</title>", SIZE);
   await assert.rejects(page.evaluate("(() => { throw new Error('first line\\nsecond'); })()"), { message: "the page failed: Error: first line" });
   await assert.rejects(page.evaluate("Promise.reject(new Error('later'))"), { message: "the page failed: Error: later" });
   await assert.rejects(page.evaluate("(() => { for (;;); })()", 500), { message: "the page's script did not finish within 0.5 s, most often because the machine is too busy: run again once it is less busy" });
   await assert.rejects(page.call("Page.captureScreenshot", { format: "tiff" }), /^Error: Chrome refused Page\.captureScreenshot: /);
-  const began = Date.now();
-  const waiting = page.evaluate("new Promise(() => {})", 50_000);
-  page.call("Page.crash").catch(() => {});
-  await assert.rejects(waiting, { message: "Chrome's page crashed, most often because the system ran out of memory: run again once more of it is free" });
-  assert.ok(Date.now() - began < 40_000);
-  await assert.rejects(page.evaluate("1"), /crashed/);
+  assert.equal(await page.evaluate("1 + 1"), 2);
   await page.close();
-  const next = await browser.openPage("<!doctype html><title>x</title>", SIZE);
-  assert.equal(await next.evaluate("1 + 1"), 2);
-  await next.close();
+});
+
+// The processes whose command lines name a folder, as each of a Chrome's own names its
+// profile, and hold `kind` too.
+const running = (folder, kind = "") => fs.readdirSync("/proc").filter((pid) => {
+  try {
+    if (!/^\d+$/.test(pid)) return false;
+    const line = fs.readFileSync(`/proc/${pid}/cmdline`, "latin1");
+    return line.includes(folder) && line.includes(kind);
+  } catch {
+    return false;
+  }
+});
+const PROC = { skip: WITHOUT_CHROME || (process.platform !== "linux" && "reads /proc") };
+
+// Ended as the system ends one when memory runs out. A page that is made to crash
+// (Page.crash) is told of in the same words, but only once the system has kept what its
+// process held: on Ubuntu 24.04 systemd-coredump took more than 90 s for that.
+test("a page whose process is ended fails what waits on it at once, and the browser goes on", PROC, async () => {
+  const tmp = path.join(dir, "page-ended");
+  fs.mkdirSync(tmp, { mode: 0o700 });
+  await within({ TMPDIR: tmp }, async () => {
+    const other = await launch();
+    try {
+      const page = await other.openPage("<!doctype html><title>x</title>", SIZE);
+      const began = Date.now();
+      const waiting = page.evaluate("new Promise(() => {})", 50_000);
+      const pages = running(tmp, "--type=renderer");
+      assert.ok(pages.length);
+      for (const pid of pages) process.kill(Number(pid), "SIGKILL");
+      await assert.rejects(waiting, { message: "Chrome's page crashed, most often because the system ran out of memory: run again once more of it is free" });
+      assert.ok(Date.now() - began < 40_000);
+      await assert.rejects(page.evaluate("1"), /crashed/);
+      await page.close();
+      const next = await other.openPage("<!doctype html><title>x</title>", SIZE);
+      assert.equal(await next.evaluate("1 + 1"), 2);
+      await next.close();
+    } finally {
+      await other.close();
+    }
+  });
 });
 
 test("a file past what Chrome takes in one message fails its page at once, by its name", chrome, async () => {
@@ -147,30 +180,30 @@ test("a page can make Chrome save nothing into the user's folder", { skip: WITHO
   }
 });
 
-test("a browser that ends in the middle of the work fails what waits on it, and closing it, twice too, throws nothing and leaves nothing", { skip: WITHOUT_CHROME || (process.platform !== "linux" && "reads /proc") }, async () => {
+test("a browser that ends in the middle of the work fails what waits on it, and closing it, twice too, throws nothing and leaves nothing", PROC, async () => {
   const tmp = path.join(dir, "ended");
   fs.mkdirSync(tmp, { mode: 0o700 });
-  const named = () => fs.readdirSync("/proc").filter((pid) => {
-    try {
-      return /^\d+$/.test(pid) && fs.readFileSync(`/proc/${pid}/cmdline`, "latin1").includes(tmp);
-    } catch {
-      return false;
-    }
-  });
   await within({ TMPDIR: tmp }, async () => {
     const other = await launch();
-    const page = await other.openPage("<!doctype html><title>x</title>", SIZE);
-    assert.ok(named().length > 1);
-    const waiting = page.evaluate("new Promise(() => {})");
-    const main = named().find((pid) => !fs.readFileSync(`/proc/${pid}/cmdline`, "latin1").includes("--type="));
-    process.kill(Number(main), "SIGKILL");
-    await assert.rejects(waiting, { message: "Chrome was stopped by SIGKILL, most often because the system ran out of memory: run again once more of it is free", signal: "SIGKILL" });
-    await page.close();
-    await other.close();
-    await other.close();
-    await assert.rejects(other.openPage("x", SIZE), /SIGKILL/);
+    try {
+      const page = await other.openPage("<!doctype html><title>x</title>", SIZE);
+      assert.ok(running(tmp).length > 1);
+      // All it makes is in its profile, which goes with it: it hides each piece of memory
+      // it shares in its temporary folder for a moment (.com.google.Chrome.XXXXXX), and one
+      // killed right then left it there, on GitHub's Ubuntu 24.04, once in six runs.
+      assert.deepEqual(fs.readdirSync(tmp).map((name) => name.replace(/\w{6}$/, "")), ["easycarouselkit-chrome-"]);
+      const waiting = page.evaluate("new Promise(() => {})");
+      const main = running(tmp).find((pid) => !fs.readFileSync(`/proc/${pid}/cmdline`, "latin1").includes("--type="));
+      process.kill(Number(main), "SIGKILL");
+      await assert.rejects(waiting, { message: "Chrome was stopped by SIGKILL, most often because the system ran out of memory: run again once more of it is free", signal: "SIGKILL" });
+      await page.close();
+      await other.close();
+      await assert.rejects(other.openPage("x", SIZE), /SIGKILL/);
+    } finally {
+      await other.close();
+    }
   });
-  assert.deepEqual([named(), fs.readdirSync(tmp)], [[], []]);
+  assert.deepEqual([running(tmp), fs.readdirSync(tmp)], [[], []]);
 });
 
 test("Chrome's messages are read by their zero bytes however they are cut, and one past the bound is let go by with its first bytes told", () => {

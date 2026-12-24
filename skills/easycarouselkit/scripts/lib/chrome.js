@@ -239,15 +239,16 @@ const notMade = (err) => (err.code ? err.message : `${err.message}; set ${TEMP_N
 // The temporary folder Chrome is told, by TMPDIR: it makes a folder of its
 // own there for the socket of its lock, whose path can be 107 bytes long on
 // Linux and 103 on macOS, and does not start where the socket's is longer.
-// On Linux it is the profile where the socket has room there, so that all
-// Chrome leaves there goes with the profile, else the run's temporary
-// folder where it has room there, and else ".", the folder Chrome starts
-// in, which is its profile again and leaves room however long the path is.
-// The room is that of a folder's name of up to 36 letters, where Chromium's
-// own, org.chromium.Chromium.XXXXXX, has 28. Elsewhere it is the run's
-// temporary folder, and a short one where that is long. It is never one where
-// others may give the folder Chrome makes there another name, as the run
-// removes that folder by its name (temp.js othersRename()).
+// On Linux it is the profile, so that all Chrome leaves there goes with the
+// profile, a file of memory it shares too, which one that was killed had no
+// time to remove: by its path where the socket has room there, and else ".",
+// the folder Chrome starts in, which is the profile again and leaves room
+// however long the path is. The room is that of a folder's name of up to 36
+// letters, where Chromium's own, org.chromium.Chromium.XXXXXX, has 28.
+// Elsewhere it is the run's temporary folder, and a short one where that is
+// long. It is never one where others may give the folder Chrome makes there
+// another name, as the run removes that folder by its name (temp.js
+// othersRename()).
 //
 // Chrome ends as it starts where the folder it makes there is open to
 // others, as on a disk that gives every folder the same mode, whatever it
@@ -262,9 +263,8 @@ function chromeTemp(profile, { platform = process.platform } = {}) {
   if (platform === "win32") return tmp;
   const made = fs.statSync(profile, { throwIfNoEntry: false });
   const open = Boolean(made) && (made.mode & 0o777) !== 0o700;
-  const shared = othersRename(tmp);
-  if (!open && platform === "linux") return fits(profile) ? profile : fits(tmp) && !shared ? tmp : ".";
-  if (!open && tmp.length <= 60 && !shared) return tmp;
+  if (!open && platform === "linux") return fits(profile) ? profile : ".";
+  if (!open && tmp.length <= 60 && !othersRename(tmp)) return tmp;
   for (const dir of SHORT) {
     try {
       fs.accessSync(dir, fs.constants.W_OK);

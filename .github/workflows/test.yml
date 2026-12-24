@@ -20,8 +20,7 @@ jobs:
         node: [22, 24]
     runs-on: ${{ matrix.os }}
     # GitHub's own limit would let one that hangs go on for six hours. The suite
-    # takes under two minutes on twelve cores; GitHub's machines have four. Once
-    # there are runs of theirs: twice the longest, and never under 30.
+    # takes two to three minutes on its machines.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

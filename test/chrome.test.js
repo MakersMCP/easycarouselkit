@@ -184,7 +184,7 @@ test("a Chrome is found, but where the job says that it has none", { skip: !proc
 // Chrome makes a socket in its temporary folder, whose path takes 107 bytes
 // on Linux, and starts in its profile, not in the folder the run was started
 // in, from which a relative TMPDIR, TMP or TEMP names one.
-test("Chrome on Linux is told its profile as its temporary folder where its socket has room there, else the run's temporary folder, else the folder it starts in, and elsewhere the run's, or a short one", { skip }, () => {
+test("Chrome on Linux is told its profile as its temporary folder, by its path where its socket has room there and else as the folder it starts in, and elsewhere the run's, or a short one", { skip }, () => {
   const { chromeTemp } = require(CHROME_JS);
   const { statSync } = fs;
   const saved = process.env.TMPDIR;
@@ -196,9 +196,9 @@ test("Chrome on Linux is told its profile as its temporary folder where its sock
   try {
     for (const bytes of [54, 55]) assert.equal(Buffer.byteLength(of(bytes)), bytes);
     assert.equal(told("/t", of(54)), of(54));
-    assert.equal(told("/t", of(55)), "/t");
-    assert.equal(told(of(54), of(83)), of(54));
-    assert.equal(told(of(55), of(84)), ".");
+    // Never the run's own temporary folder, whatever room is there: see the browser that ends in chrome-page.test.js.
+    assert.equal(told("/t", of(55)), ".");
+    assert.equal(told(of(54), of(83)), ".");
     assert.equal(told(`/${"x".repeat(59)}`, "/unread", "darwin"), `/${"x".repeat(59)}`);
     assert.equal(told(`/${"x".repeat(60)}`, "/unread", "darwin"), "/tmp");
     // Never one where others may give the folder it makes there another name: "/t", as one others may write in.
