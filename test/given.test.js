@@ -129,13 +129,12 @@ test("a given file that was saved again as it was, or only touched, is told of, 
 // second passed for the first on GitHub's Ubuntu 22.04. A time still to come, as of a
 // disk whose clock runs ahead, tells as little.
 test("a given file written again with the length and the time it had is told of where that time is too near to the look, or after it, to tell", () => {
-  for (const ahead of [0, 60]) {
+  for (const [ahead, looks] of [[-1.5, 1], [0, 1], [0, 2], [60, 1]]) {
     forgetGiven();
     const { file } = place();
-    const time = Math.ceil(Date.now() / 1000) + ahead;
+    const time = Math.round(Date.now() + ahead * 1000) / 1000;
     fs.utimesSync(file, time, time);
-    assert.equal(keepGiven(file), null);
-    assert.equal(keepGiven(file), null);
+    for (let n = 0; n < looks; n++) assert.equal(keepGiven(file), null);
     fs.writeFileSync(file, "the talk");
     fs.utimesSync(file, time, time);
     assert.equal(keepGiven(file), WRITTEN);
