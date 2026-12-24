@@ -1,0 +1,12 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "easycarouselkit",
+  "description": "Lay words out as slides for a carousel post on Instagram, LinkedIn, TikTok or X, or as one single card, in the product's own colors, fonts and logo, as PNG and PDF, with every line checked to fit and to be readable on a phone.",
+  "folders": [
+    "skills/easycarouselkit"
+  ],
+  "rules": [
+    "Write the parameters as one JSON object into a new file and run the kit with --params-once and that file's path alone.",
+    "easycarouselkit writes no words: write the outline with the user, one # line a slide, and show it before the call."
+  ]
+}

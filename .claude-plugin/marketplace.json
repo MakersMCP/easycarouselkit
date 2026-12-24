@@ -1,0 +1,33 @@
+{
+  "name": "easycarouselkit",
+  "description": "easycarouselkit: slides and cards for social media in the product's own look.",
+  "owner": {
+    "name": "Emin Budak"
+  },
+  "plugins": [
+    {
+      "name": "easycarouselkit",
+      "description": "Lay words out as slides for a carousel post on Instagram, LinkedIn, TikTok or X, or as one single card, in the product's own colors, fonts and logo, as PNG and PDF, with every line checked to fit and to be readable on a phone.",
+      "version": "0.1.0",
+      "source": "./",
+      "skills": [
+        "./skills/easycarouselkit"
+      ],
+      "author": {
+        "name": "Emin Budak"
+      },
+      "homepage": "https://github.com/MakersMCP/easycarouselkit",
+      "repository": "https://github.com/MakersMCP/easycarouselkit",
+      "license": "MIT",
+      "keywords": [
+        "skills",
+        "carousel",
+        "slides",
+        "social-media",
+        "linkedin",
+        "instagram",
+        "design"
+      ]
+    }
+  ]
+}

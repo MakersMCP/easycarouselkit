@@ -1,0 +1,219 @@
+@@ w01 | a Slidev deck: headmatter with YAML comments, settings before slides, notes; 4 slides meant
+---
+# try also 'default' to start simple
+theme: seriph
+title: Moving to a queue
+class: text-center
+transition: slide-left
+mdc: true
+---
+
+# Moving to a queue
+
+What a small team learned in three months
+
+<!--
+Say hello first.
+-->
+
+---
+layout: two-cols
+class: px-4
+---
+
+# Cron starts by the clock
+
+It runs at 02:00 whether the last run finished or not.
+
+---
+layout: fact
+---
+
+# 41 jobs
+moved in one week
+
+---
+layout: center
+class: text-center
+---
+
+# Move one job this week
+@@ w02 | the same deck without the comment in the headmatter
+---
+theme: seriph
+title: Moving to a queue
+---
+
+# Moving to a queue
+
+What a small team learned in three months
+
+---
+layout: two-cols
+---
+
+# Cron starts by the clock
+
+It runs at 02:00 whether the last run finished or not.
+
+---
+layout: center
+---
+
+# Move one job this week
+@@ w03 | a Marp deck as an assistant writes it: 5 slides meant, cover, list, list, picture, end
+---
+marp: true
+theme: default
+paginate: true
+style: |
+  section { font-size: 28px; }
+---
+
+<!-- _class: lead -->
+
+# Moving to a queue
+## What we learned in three months
+Karin Vogel, 24 December 2026
+
+---
+
+## Why we moved
+
+Cron had three problems:
+
+- No retry
+- No record
+- No order
+
+---
+
+## What a queue gives
+
+* A retry when it fails
+* A record of every attempt
+
+![bg right:40%](queue.png)
+
+---
+
+## The result
+
+![w:600](chart.png)
+
+---
+
+# Thank you!
+@@ w04 | GitHub's own generated release notes, 1 slide or a list meant
+## What's Changed
+* Focus on a place in one frame by @hopla in https://github.com/MakersMCP/reframekit/pull/41
+* Stop where the thing is lost by @karin in https://github.com/MakersMCP/reframekit/pull/44
+
+## New Contributors
+* @karin made their first contribution in https://github.com/MakersMCP/reframekit/pull/44
+
+**Full Changelog**: https://github.com/MakersMCP/reframekit/compare/v0.2.3...v0.3.0
+@@ w05 | a change list in the keepachangelog form
+## [0.3.0] - 2026-12-24
+
+### Added
+
+- `focus` keeps the window on a place or a thing
+
+### Fixed
+
+- A film without sound no longer stops the run
+@@ w06 | README part: heading, a line, items, a line
+# What you get
+
+A run writes one folder:
+
+- one PNG a slide
+- a PDF of all
+- a sheet with the numbers
+
+Look at the sheet first.
+@@ w07 | a post with two sections, meant as three slides
+# Why we moved our cron jobs
+
+Nobody saw a failure until the next morning.
+
+## What went wrong
+
+Two runs at once, and one of them half done.
+
+## What we did
+
+One queue, one worker, one place to look.
+@@ w08 | a post without any heading, pasted as it is
+We moved our nightly jobs to a queue.
+
+Nobody saw a failure until the next morning.
+
+Two runs at once, and one of them half done.
+
+Now there is one place to look.
+
+It took a week.
+
+We would do it again.
+@@ w09 | slides as a chat writes them
+**Slide 1 (Cover)**
+Find the leak before it finds your floor
+
+**Slide 2**
+Water always runs to the lowest point.
+
+**Slide 3**
+Ask us which sensor fits
+@@ w10 | slides as a chat writes them, with headings
+# Slide 1: Cover
+Find the leak before it finds your floor
+
+# Slide 2
+Water always runs to the lowest point.
+
+# Slide 3: CTA
+Ask us which sensor fits
+@@ w11 | first slide without a large line, two lines with a colon, as the guide says it begins with ---
+---
+Cron: runs at a fixed time.
+Queue: runs when there is work.
+---
+
+# Which one do you need?
+Ask us, we have both.
+@@ w12 | a post whose rules are * * *, as html to Markdown tools write them
+# Why we moved
+Nobody saw a failure.
+
+* * *
+
+# What we did
+One queue.
+@@ w13 | setext headings
+Why we moved
+------------
+Nobody saw a failure until the next morning.
+@@ w14 | an unclosed comment
+# Why we moved
+<!-- price still open
+
+# What we did
+One queue.
+
+# Ask us
+@@ w15 | step slides of a how-to, 1 to 3
+# Return a parcel
+
+# 1 Open the app
+Tap the parcel.
+
+# 2 Print the label
+Any printer will do.
+Or show the code at the shop.
+
+# 3 Drop it off
+Any shop takes it.
+
+# Done

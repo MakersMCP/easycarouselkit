@@ -1,0 +1,545 @@
+@@ a01
+cover ¦ L:7 mistakes founders make ¦ l:Number 4 costs the most.
+text ¦ L:Hiring too early ¦ l:You pay for work that is not there yet.
+end ¦ L:Follow for more ¦ l:@hopla
+lang "en" dir "ltr" name "7 mistakes founders make"
+@@ a02
+cover ¦ L:5 Tipps gegen Rückenschmerzen ¦ l:Für alle, die viel sitzen.
+text ¦ L:Stehen Sie jede Stunde auf ¦ l:Zwei Minuten reichen.
+end ¦ L:Fragen Sie uns ¦ l:hopla.example
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "5 Tipps gegen Rückenschmerzen"
+@@ a03
+cover ¦ L:2026 in numbers ¦ l:What our small team shipped.
+number ¦ F:|41| ¦ U:people ¦ l:sent us code.
+end ¦ L:Thank you
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "2026 in numbers"
+@@ a04
+cover ¦ L:0.3.0 is out ¦ l:Point at a thing and the crop stays on it.
+end ¦ L:Try it ¦ l:npx reframekit
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "0.3.0 is out"
+@@ a05
+cover ¦ L:3 adımda ekmek ¦ l:Evde ilk kez yapanlar için.
+text ¦ L:Unu tartın ¦ l:Bardak her seferinde başka gelir.
+end ¦ L:Bize yazın ¦ l:firinimiz.example
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "3 adımda ekmek"
+@@ b01
+cover ¦ L:Merci !
+number ¦ F:|10 000| ¦ U:téléchargements ¦ l:en une semaine.
+end ¦ L:On continue ¦ l:hopla.example
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Merci !"
+@@ b02
+cover ¦ L:Ce que coûte une fuite
+number ¦ F:|1 290|€ ¦ l:par an, pour une famille.
+end ¦ L:Parlez-nous ¦ l:tidewell.example
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Ce que coûte une fuite"
+@@ b03
+cover ¦ L:Weniger Retouren
+number ¦ F:|73|% ¦ U:weniger Retouren ¦ l:seit wir jede Größe messen.
+end ¦ L:Fragen Sie uns ¦ l:hopla.example
+lang "de" dir "ltr" name "Weniger Retouren"
+@@ b04
+cover ¦ L:Ein Preis für alle
+number ¦ F:|49|€ ¦ U:im Monat ¦ l:für das ganze Team.
+end ¦ L:Jetzt testen ¦ l:hopla.example
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Ein Preis für alle"
+@@ b05
+cover ¦ L:Nos chiffres
+number ¦ F:|12 000| ¦ U:colis ¦ l:par jour.
+number ¦ F:|50|% ¦ l:arrivent le lendemain.
+end ¦ L:Merci
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Nos chiffres"
+@@ b06
+cover ¦ L:How long it takes
+number ¦ F:|10–12| ¦ U:minutes ¦ l:from the first call to the slides.
+number ¦ F:|3-5| ¦ U:days ¦ l:until the parcel is there.
+number! ¦ F:|20–30|% ¦ l:less paper.
+end ¦ L:Ask us ¦ l:hopla.example
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "How long it takes"
+@@ b07
+cover ¦ L:Wir helfen am Telefon
+text ¦ L:Mo bis Fr, 9 bis 17 Uhr ¦ l:Auch auf Türkisch.
+end ¦ L:+49 89 1234567 ¦ l:Rufen Sie uns an.
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Wir helfen am Telefon"
+@@ b08
+cover ¦ L:Bize ulaşın
+text ¦ L:Hafta içi her gün ¦ l:Sabah dokuzdan akşam altıya kadar.
+end ¦ L:0532 123 45 67 ¦ l:Mesaj da olur.
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Bize ulaşın"
+@@ b09
+cover ¦ L:Brot backen
+number ¦ F:|21|°C ¦ l:ist die beste Temperatur für den Teig.
+number ¦ F:|21|°C ¦ l:ist die beste Temperatur für den Teig.
+number ¦ F:−|18|°C ¦ l:im Gefrierfach hält es drei Monate.
+end ¦ L:Guten Appetit
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Brot backen"
+@@ b10
+cover ¦ L:Smaller builds
+number ¦ F:|16|GB ¦ U:of RAM ¦ l:is all it needs.
+number ¦ F:|5|ms ¦ l:for one question.
+number ¦ F:|24|h ¦ U:support ¦ l:by people.
+number ¦ F:|3|x ¦ U:faster ¦ l:than before.
+number ¦ F:$|1.2|M ¦ U:saved ¦ l:in a year.
+text ¦ L:$9/mo ¦ l:for the whole team.
+end ¦ L:Try it
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Smaller builds"
+@@ b11
+cover ¦ L:Who opens the mail
+text ¦ L:1 in 5 ¦ l:opens it on a phone first.
+text ¦ L:9 out of 10 ¦ l:never scroll to the end.
+text ¦ L:3 von 4 Kunden ¦ l:kommen wieder.
+end ¦ L:Read on ¦ l:hopla.example
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Who opens the mail"
+@@ b12
+cover ¦ L:How to return a parcel
+text ¦ L:1 – Open the app ¦ l:Tap the parcel.
+text ¦ L:2 – Print the label ¦ l:Any printer will do. ¦ l:Or show the code at the shop.
+text ¦ L:3 – Drop it off ¦ l:Any shop takes it.
+end ¦ L:Done
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "How to return a parcel"
+@@ b13
+cover ¦ L:How to return a parcel
+text ¦ L:1. Open the app ¦ l:Tap the parcel.
+text ¦ L:2. Print the label ¦ l:Any printer will do.
+text ¦ L:Step 3: Drop it off ¦ l:Any shop takes it.
+end ¦ L:Done
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "How to return a parcel"
+@@ b14
+cover ¦ L:Hopla launches
+number ¦ F:|14| ¦ U:January ¦ l:on phone and tablet.
+number ¦ F:|24.12.2026| ¦ l:is the last day for orders.
+number ¦ F:|2027| ¦ U:wird anders ¦ l:Ein Lager, ein Team.
+end ¦ L:Save the date ¦ l:hopla.example
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Hopla launches"
+@@ c01
+cover ¦ L:Wir ziehen um ¦ l:24. Januar, ab 18 Uhr ¦ l:5. Etage, links
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Wir ziehen um"
+@@ c02
+cover ¦ L:Tag der offenen Tür ¦ l:24. Januar, 10 bis 16 Uhr
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Tag der offenen Tür"
+@@ c03
+text ¦ L:Mayanın üç günü ¦ l:1. gün: karıştırın ¦ l:3. gün: besleyin ¦ l:7. gün: ekmek yapın
+end ¦ L:Bize yazın
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Mayanın üç günü"
+@@ c04
+cover ¦ L:Ten rules for a good name
+list ¦ L:Rules 1 to 3 ¦ 1.(1) Short ¦ 2.(2) Easy to say ¦ 3.(3) Easy to spell
+list ¦ L:Rules 4 to 6 ¦ 4.(4) Not taken ¦ 5.(5) No numbers ¦ 6.(6) No hyphens
+end ¦ L:Pick one today
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Ten rules for a good name"
+@@ c05
+cover ¦ L:Setup
+list ¦ L:Three commands ¦ 1.(1) `git clone` ¦ 1.(2) `npm ci` ¦ 1.(3) `npm test`
+end ¦ L:Done
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Setup"
+@@ c06
+list ¦ L:What we found ¦ A:We looked at every flag in the code: ¦ - 214 flags ¦ - 131 older than a year ¦ - 9 that nobody could explain
+lang "en" dir "ltr" name "What we found"
+@@ c07
+list ¦ L:Q4 review ¦ A:What went well ¦ - Two releases ¦ - No downtime
+end ¦ L:Next
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Q4 review"
+@@ c08
+cover ¦ L:49 € im Monat* ¦ l:Für das ganze Team, ohne Vertrag. ¦ l:* zzgl. 19 % MwSt.
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "49 € im Monat*"
+@@ c09
+cover ¦ L:Komplett für 49 € ¦ l:+ 4,90 € Versand
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Komplett für 49 €"
+@@ c10
+list ¦ L:What is new ¦ - Focus on a place ¦ - Focus on a thing ¦ - No model ¦ - No download ¦ - Works on a laptop
+end ¦ L:Try it
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "What is new"
+@@ c11
+list ¦ L:Before you ship ¦ - Tests ¦ - Notes ¦ - Tag
+wrong: slide 1 (line 3): an item under an item is not drawn, as a list has one level; write it into the item above it, or as an item of its own
+wrong: slide 1 (line 4): an item under an item is not drawn, as a list has one level; write it into the item above it, or as an item of its own
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Before you ship"
+@@ c12
+list ¦ L:Three rules ¦ - Be kind ¦ - Be early ¦ - Be brief
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Three rules"
+@@ c13
+list ¦ L:What it does ¦ - Follows a face, a ball or a sign through the whole video ¦ - Stops where it loses it and says at which second ¦ - Needs no model
+joined: These lines were joined into one each, as wrapped sentences are: 2 to 3 and 4 to 5. A line that ends in \ stays a line of its own.
+lang "en" dir "ltr" name "What it does"
+@@ c14
+cover ¦ L:reframekit ¦ l:Cuts one video for every place. You point at a place or a thing in one frame and the window stays on it, without a model and without a download.
+end ¦ L:Try it ¦ l:npx reframekit
+joined: Lines 2 to 4 were joined into one, as a wrapped sentence is; a line that ends in \ stays a line of its own.
+lang "en" dir "ltr" name "reframekit"
+@@ d01
+cover ¦ L:What people say
+quote ¦ Q:I ring once and I wait. If you are in the garden, leave me a note. ¦ W:— Ilse Brandt, courier since 2019
+end ¦ L:Ask your courier
+lang "en" dir "ltr" name "What people say"
+@@ d02
+quote ¦ Q:I ring once and I wait. ¦ W:— Ilse Brandt, courier since 2019
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "I ring once and I wait."
+@@ d03
+quote ¦ Q:I ring once and I wait. ¦ W:Ilse Brandt, courier since 2019
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "I ring once and I wait."
+@@ d04
+quote ¦ L:Karin Vogel, Tischlerei in Passau ¦ Q:„Heute sind es zehn Minuten.“
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Karin Vogel, Tischlerei in Passau"
+@@ d05
+quote ¦ Q:« Elle m'a dit : “N'oublie pas l'eau”, et c'est tout. » ¦ W:Zoé, à l'atelier d'Étienne
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "« Elle m'a dit : “N'oublie pas l'eau”, et c'est tout. »"
+@@ d06
+cover ¦ L:Before you start
+wrong: slide 1 (line 2): a note box is not drawn; write its words as lines, without the ">" before them
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Before you start"
+@@ d07
+quote ¦ Q:Früher habe ich jeden Freitag zwei Stunden ¦ Q:Rechnungen abgetippt, heute sind es zehn ¦ Q:Minuten, und den Rest des Nachmittags ¦ Q:bin ich in der Werkstatt und nicht am ¦ Q:Schreibtisch. ¦ W:Karin Vogel
+wrong: The whole text is one slide. A slide begins with "# " and its large line, or after a line "---"; "## " is one half of a comparison
+wrong: slide 1 (quote, line 5): 5 lines of a quote, 4 is the most; shorten it, or go on with it on the next slide
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Früher habe ich jeden Freitag zwei Stunden"
+@@ e01
+cover ¦ L:Für Nutzer*innen und Entwickler*innen ¦ l:Alle Kund*innen und Partner*innen sind willkommen.
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Für Nutzer*innen und Entwickler*innen"
+@@ e02
+cover ¦ L:What it deletes ¦ l:All *.log and *.tmp files. ¦ l:Nothing under src/**/*.ts is touched.
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "What it deletes"
+@@ e03
+cover ¦ L:Count it yourself ¦ l:3*4 is 12 and 5*6 is 30.
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Count it yourself"
+@@ e04
+cover ¦ L:~$99~ $49 ¦ l:Until Sunday.
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "$99 $49"
+@@ e05
+cover ¦ L:snake_case or camelCase? ¦ l:__init__ and max_retries stay as they are. ¦ l:Array<string> and Promise<void> too.
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "snake_case or camelCase?"
+@@ e06
+cover ¦ L:Don't panic ¦ l:Fish & chips from 5 
+wrong: slide 1 (line 2): a sign written as its name, between & and ;, is not read; write the sign itself
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Don't panic"
+@@ e07
+cover ¦ L:One line/and another ¦ l:A/B
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "One line and another"
+@@ e08
+text ¦ L:Where it lies ¦ l:C:\_data\[old]\*.log ¦ l:`rm -rf build/\*.tmp` ¦ l:`SELECT * FROM users WHERE name LIKE '%_x'`
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Where it lies"
+@@ e09
+cover ¦ L:Add it ¦ l:`claude mcp add makersmcp -- npx -y makersmcp@0.2.12`
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Add it"
+@@ e10
+cover ¦ L:Karin`s Tischlerei ¦ l:Geht`s noch schneller?
+wrong: slide 1 (line 1): a backtick has no second one that ends the command; write it, or ' where it is an apostrophe
+wrong: slide 1 (line 2): a backtick has no second one that ends the command; write it, or ' where it is an apostrophe
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Karin`s Tischlerei"
+@@ e11
+cover ¦ L:C# 14 is here ¦ l:#dotnet #csharp ¦ l:@hopla
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "C# 14 is here"
+@@ e12
+text ¦ l:#为什么我们换了队列 ¦ l:夜里的任务不再丢失。 ¦ l:#怎么开始 ¦ l:先搬一个任务。
+words: Lines 1 and 4 begin with # and no space and were drawn so; "# " with a space begins a slide.
+lang: Give the language of the words, as "lang": "zh-Hans" or "zh-Hant", or "ja" where they are Japanese: the same signs are drawn differently there, and screen readers say them right.
+lang "" dir "ltr" name "#为什么我们换了队列"
+@@ e13
+text ¦ l:＃ 三つの理由 ¦ l:道具はいりません
+words: Line 1 begins with # and no space and was drawn so; "# " with a space begins a slide.
+lang "ja" dir "ltr" name "＃ 三つの理由"
+@@ e14
+cover ¦ L:Reading slows[^1] ¦ l:It is ==0.2 degrees== for most, see [the review][1]. ¦ l:[^1]: Brandt and Weber 2011
+wrong: slide 1 (line 1): a footnote is not drawn; write what it says in a line, or leave it out
+wrong: slide 1 (line 2): a link is not drawn, as nobody can click on a slide; write its words or its address alone, or code between two backticks
+wrong: slide 1 (line 2): words marked with == are not read; two stars on both sides make words heavier, as **this**
+wrong: slide 1 (line 3): a footnote is not drawn; write what it says in a line, or leave it out
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Reading slows[^1]"
+@@ f01
+number! ¦ L:[Q3 revenue] ¦ l:[What went wrong for us, and how we found out] ¦ l:[your handle or company page]
+gap: Slide 1 still holds [Q3 revenue], [What went wrong for us, and how we foun... and [your handle or company page]: write what belongs there and run again, or tell the person that it is missing; words that are meant so go between two backticks.
+lang "en" dir "ltr" name "[Q3 revenue]"
+@@ f02
+quote ¦ Q:“[The team] shipped it in […] two days [sic].” ¦ W:Ada
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "“[The team] shipped it in […] two days [sic].”"
+@@ f03
+cover ¦ L:How it matches ¦ l:[a-z]+ and arr[i] are the same as before.
+gap: Slide 1 still holds [a-z]: write what belongs there and run again, or tell the person that it is missing; words that are meant so go between two backticks.
+lang "en" dir "ltr" name "How it matches"
+@@ g01
+text! ¦ L:Karin Vogel ¦ l:Fotos: Jonas Weber
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Karin Vogel"
+@@ g02
+number! ¦ F:|42| ¦ U:minutes ¦ l:from the shop to your door.
+lang "en" dir "ltr" name "42 minutes"
+@@ g03
+text!
+text
+end ¦ L:Next
+wrong: slide 1 (text, line 1): this slide has no words; write its large line after "# ", or take the slide out
+wrong: slide 2 (text, line 3): this slide has no words; write its large line after "# ", or take the slide out
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Next"
+@@ g04
+picture ¦ P:woods.jpg|A path between bluebells
+lang "" dir "ltr" name ""
+@@ g05
+picture ¦ L:The old checkout ¦ P:Screenshot 2026-12-24 at 10.15.02.png|Old checkout
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "The old checkout"
+@@ g06
+picture ¦ L:The old checkout ¦ P:checkout (1).png|Old checkout
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "The old checkout"
+@@ g07
+picture ¦ L:Half of my way is a path ¦ P:woods.jpg|
+alt: Slide 1: woods.jpg has no words for people who cannot see it; write them as ![what it shows](woods.jpg).
+settings: Settings of another tool were passed over: marp. Colors, fonts and the shape are values of the call here.
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Half of my way is a path"
+@@ g08
+picture ¦ L:Before and after ¦ P:before.png|Before
+wrong: The whole text is one slide. A slide begins with "# " and its large line, or after a line "---"; "## " is one half of a comparison
+wrong: slide 1 (picture, line 3): 2 pictures, and a slide takes one; give each a slide of its own, or each of two a "## " with its words above it
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Before and after"
+@@ g09
+compare ¦ L:Our checkout ¦ H:Before ¦ l:Four pages ¦ P:before.png|The old one ¦ H:After ¦ l:One page ¦ P:after.png|The new one
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Our checkout"
+@@ g10
+compare ¦ L:Cron or a queue ¦ H:Cron ¦ - Runs at a fixed time ¦ - Fails in silence ¦ H:Queue ¦ - Runs when there is work ¦ - Tries again
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Cron or a queue"
+@@ w01
+cover ¦ L:Moving to a queue ¦ l:What a small team learned in three months
+text ¦ L:Cron starts by the clock ¦ l:It runs at 02:00 whether the last run finished or not.
+number ¦ F:|41| ¦ U:jobs ¦ l:moved in one week
+end ¦ L:Move one job this week
+settings: Settings of another tool were passed over: theme, title, class, transition, mdc and layout. Colors, fonts and the shape are values of the call here.
+lang "en" dir "ltr" name "Moving to a queue"
+@@ w02
+cover ¦ L:Moving to a queue ¦ l:What a small team learned in three months
+text ¦ L:Cron starts by the clock ¦ l:It runs at 02:00 whether the last run finished or not.
+end ¦ L:Move one job this week
+settings: Settings of another tool were passed over: theme, title and layout. Colors, fonts and the shape are values of the call here.
+lang "en" dir "ltr" name "Moving to a queue"
+@@ w03
+cover ¦ L:Moving to a queue ¦ l:What we learned in three months ¦ l:Karin Vogel, 24 December 2026
+list ¦ L:Why we moved ¦ A:Cron had three problems: ¦ - No retry ¦ - No record ¦ - No order
+list ¦ L:What a queue gives ¦ - A retry when it fails ¦ - A record of every attempt
+picture ¦ L:The result ¦ P:chart.png|
+end ¦ L:Thank you!
+wrong: slide 3 (list, line 32): a list and a picture do not stand in one slide; give each a slide of its own
+alt: Slide 4: chart.png has no words for people who cannot see it; write them as ![what it shows](chart.png).
+settings: Settings of another tool were passed over: marp, theme, paginate and style. Colors, fonts and the shape are values of the call here.
+lang "en" dir "ltr" name "Moving to a queue"
+@@ w04
+compare ¦ H:What's Changed ¦ - Focus on a place in one frame by @hopla in https://github.com/MakersMCP/reframekit/pull/41 ¦ - Stop where the thing is lost by @karin in https://github.com/MakersMCP/reframekit/pull/44 ¦ H:New Contributors ¦ l:*Full Changelog*: https://github.com/MakersMCP/reframekit/compare/v0.2.3...v0.3.0 ¦ - @karin made their first contribution in https://github.com/MakersMCP/reframekit/pull/44
+wrong: The whole text is one slide. A slide begins with "# " and its large line, or after a line "---"; "## " is one half of a comparison
+wrong: slide 1 (compare, line 8): one half of a comparison holds lines or items, not both; begin each with "- ", or none
+words: Slide 1 has 56 words, more than anybody reads in passing: shorten them, or share them out over more slides.
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "What's Changed"
+@@ w05
+list ¦ L:[0.3.0] - 2026-12-24 ¦ - `focus` keeps the window on a place or a thing ¦ - A film without sound no longer stops the run
+wrong: slide 1 (line 3): a heading with ### or more is not read; "# " begins a slide, "## " one half of a comparison, and any other line stands without a sign
+wrong: slide 1 (line 7): a heading with ### or more is not read; "# " begins a slide, "## " one half of a comparison, and any other line stands without a sign
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "[0.3.0] - 2026-12-24"
+@@ w06
+list ¦ L:What you get ¦ A:A run writes one folder: ¦ - one PNG a slide ¦ - a PDF of all ¦ - a sheet with the numbers ¦ l:Look at the sheet first.
+lang "en" dir "ltr" name "What you get"
+@@ w07
+compare ¦ L:Why we moved our cron jobs ¦ H:What went wrong ¦ l:Two runs at once, and one of them half done. ¦ H:What we did ¦ l:One queue, one worker, one place to look.
+wrong: The whole text is one slide. A slide begins with "# " and its large line, or after a line "---"; "## " is one half of a comparison
+wrong: slide 1 (compare, line 3): a line stands between the large line and the two halves; write it under one of the "## ", or take it out
+lang "en" dir "ltr" name "Why we moved our cron jobs"
+@@ w08
+text ¦ l:We moved our nightly jobs to a queue. ¦ l:Nobody saw a failure until the next morning. ¦ l:Two runs at once, and one of them half done. ¦ l:Now there is one place to look. ¦ l:It took a week. ¦ l:We would do it again.
+wrong: The whole text is one slide. A slide begins with "# " and its large line, or after a line "---"; "## " is one half of a comparison
+wrong: slide 1 (text, line 9): 6 lines, 4 is the most; a list begins each with "- "
+lang "en" dir "ltr" name "We moved our nightly jobs to a queue."
+@@ w09
+text ¦ l:*Slide 1 (Cover)* ¦ l:Find the leak before it finds your floor ¦ l:*Slide 2* ¦ l:Water always runs to the lowest point. ¦ l:*Slide 3* ¦ l:Ask us which sensor fits
+wrong: The whole text is one slide. A slide begins with "# " and its large line, or after a line "---"; "## " is one half of a comparison
+wrong: Lines 1, 4 and 7 number the slides themselves, as "Slide 1" or "1/7" does, and that would be drawn: take it out and write each slide's own large line after "# "; the kit knows a cover, a list and an end by their form
+wrong: slide 1 (text, line 7): 6 lines, 4 is the most; a list begins each with "- "
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Slide 1 (Cover)"
+@@ w10
+cover ¦ L:Slide 1: Cover ¦ l:Find the leak before it finds your floor
+text ¦ L:Slide 2 ¦ l:Water always runs to the lowest point.
+end ¦ L:Slide 3: CTA ¦ l:Ask us which sensor fits
+wrong: Lines 1, 4 and 7 number the slides themselves, as "Slide 1" or "1/7" does, and that would be drawn: take it out and write each slide's own large line after "# "; the kit knows a cover, a list and an end by their form
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Slide 1: Cover"
+@@ w11
+text ¦ l:Cron: runs at a fixed time. ¦ l:Queue: runs when there is work.
+end ¦ L:Which one do you need? ¦ l:Ask us, we have both.
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Cron: runs at a fixed time."
+@@ w12
+cover ¦ L:Why we moved ¦ l:Nobody saw a failure.
+end ¦ L:What we did ¦ l:One queue.
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Why we moved"
+@@ w13
+cover ¦ L:Why we moved ¦ l:Nobody saw a failure until the next morning.
+wrong: slide 1 (line 1): a heading underlined with --- is not read; write it in one line that begins with "# ", or, if the slide shall end here, leave an empty line before the ---
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Why we moved"
+@@ w14
+cover ¦ L:Why we moved
+text ¦ L:What we did ¦ l:One queue.
+end ¦ L:Ask us
+wrong: slide 1 (line 2): a comment that begins here with <!-- has no end; write --> where it ends
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Why we moved"
+@@ w15
+cover ¦ L:Return a parcel
+text ¦ L:1 Open the app ¦ l:Tap the parcel.
+text ¦ L:2 Print the label ¦ l:Any printer will do. ¦ l:Or show the code at the shop.
+text ¦ L:3 Drop it off ¦ l:Any shop takes it.
+end ¦ L:Done
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Return a parcel"
+@@ k01
+cover ¦ L:在宅勤務の肩こり
+text ¦ L:3つのポイント ¦ l:座り方、立ち方、休み方。
+text ¦ L:2026年の新機能をまとめて紹介します ¦ l:ひと目でわかります。
+text ¦ L:1月14日発売 ¦ l:HoplaとTidewellで。
+text ¦ L:10年使っても壊れない理由を開発チームに聞きました
+number ¦ F:|31| ¦ U:リットル ¦ l:一日に失われる水の量です。
+end ¦ L:お問い合わせはこちら ¦ l:hopla.example
+lang "ja" dir "ltr" name "在宅勤務の肩こり"
+@@ k02
+cover ¦ L:如何退货
+text ¦ L:1、打开应用 ¦ l:点一下包裹。
+text ¦ L:5个常见错误以及怎样避免它们 ¦ l:第三个最常见。
+number ¦ F:|1.2|亿 ¦ U:次下载 ¦ l:只用了一年。
+end ¦ L:联系我们 ¦ l:hopla.example
+lang: Give the language of the words, as "lang": "zh-Hans" or "zh-Hant", or "ja" where they are Japanese: the same signs are drawn differently there, and screen readers say them right.
+lang "" dir "ltr" name "如何退货"
+@@ k03
+cover ¦ L:반품하는 방법
+number ¦ F:|3| ¦ U:가지 이유 ¦ l:짧게 말씀드립니다.
+text ¦ L:2026년 1월 출시 ¦ l:휴대폰과 태블릿에서.
+end ¦ L:문의하기 ¦ l:hopla.example
+lang "ko" dir "ltr" name "반품하는 방법"
+@@ k04
+cover ¦ L:はじめに
+text ¦ L:長いあいだ使ってくださったみなさんに、この場を借りてお礼を申し上げます。来年もまた同じ場所で、同じ道具を作り続けていきますので、どうぞよろしくお願いいたします。 ¦ l:困ったときはいつでも声をかけてください。私たちは小さなチームですが、届いた声にはかならず返事をします。
+words: Slide 2 has 72 words, more than anybody reads in passing: shorten them, or share them out over more slides.
+lang "ja" dir "ltr" name "はじめに"
+@@ k05
+cover ¦ L:قبل أن تسافر
+number ¦ F:|٤٢| ¦ U:دقيقة ¦ l:من المتجر إلى بابك.
+number ¦ F:٪|٧٣| ¦ l:من الطلبات تصل في اليوم نفسه.
+end ¦ L:اسألنا ¦ l:hopla.example
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "rtl" name "قبل أن تسافر"
+@@ k06
+cover ¦ L:پیش از سفر
+number ¦ F:|۴۲| ¦ U:دقیقه ¦ l:از فروشگاه تا خانه.
+list ¦ L:سه گام ¦ ۱.(1) برنامه را باز کنید ¦ ۲.(2) بسته را بزنید ¦ ۳.(3) تمام
+end ¦ L:از ما بپرسید
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "rtl" name "پیش از سفر"
+@@ k07
+cover ¦ L:Nos chiffres
+number ¦ F:|12 000| ¦ U:colis ¦ l:par jour.
+number ¦ F:|50|% ¦ l:arrivent le lendemain.
+number ¦ F:|1 290|€ ¦ l:par an.
+end ¦ L:Merci !
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Nos chiffres"
+@@ k08
+cover ¦ L:Poster duvarda
+number ¦ F:%|40| ¦ U:indirim ¦ l:Cuma gününe kadar.
+text ¦ L:%40'ı boş ¦ l:Duvarın bu kadarı boş kalsın.
+text ¦ L:10'da 9 ¦ l:müşterimiz geri geliyor.
+number ¦ F:|1.250| ¦ U:TL ¦ l:kargo dahil.
+end ¦ L:Bize yazın
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Poster duvarda"
+@@ k09
+cover ¦ L:Kargo süresi ¦ l:1. gün hazırlanır, 3. gün kapınızda.
+text ¦ L:2. sınıf değil ¦ l:Hep birinci kalite.
+text ¦ L:Adresimiz ¦ l:Bağdat Caddesi 12 ¦ l:3. kat, daire 5
+end ¦ L:Bize uğrayın
+lang "tr" dir "ltr" name "Kargo süresi"
+@@ k10
+cover ¦ L:Neueröffnung ¦ l:Ab Januar in Passau.
+end ¦ L:Besuchen Sie uns ¦ l:Ludwigstraße 5, 2. Stock ¦ l:Mo bis Fr, 9 bis 18 Uhr
+lang "de" dir "ltr" name "Neueröffnung"
+@@ k11
+cover ¦ L:Find the leak
+end ¦ L:Ask us ¦ l:tidewell.example ¦ l:@tidewell
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Find the leak"
+@@ k12
+cover ¦ L:Moving to a queue ¦ l:Karin Vogel ¦ l:24 December 2026
+end ¦ L:Why
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Moving to a queue"
+@@ k13
+cover ¦ L:วิธีคืนพัสดุ
+end ¦ L:ถามเราได้เลย ¦ l:hopla.example
+lang "th" dir "ltr" name "วิธีคืนพัสดุ"
+@@ k14
+cover ¦ L:Our year
+number! ¦ B:Downtime: ¦ F:|0| ¦ U:minutes ¦ l:in twelve months.
+number! ¦ B:Up to ¦ F:|40|% ¦ U:less ¦ l:paper.
+number! ¦ L:Twice as fast ¦ l:as before.
+end ¦ L:Thanks
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Our year"
+@@ k15
+number ¦ F:|2026| ¦ U:was loud ¦ l:Nobody slept.
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "2026 was loud"
+@@ k16
+cover ¦ L:Prices
+text ¦ L:€49/month ¦ l:for the whole team.
+text ¦ L:from $9 ¦ l:a month.
+text ¦ L:2 for 1 ¦ l:until Sunday.
+end ¦ L:Order
+lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
+lang "" dir "ltr" name "Prices"

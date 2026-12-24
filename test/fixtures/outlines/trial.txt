@@ -1,0 +1,841 @@
+@@ raw-r11 | cover list text end
+---
+marp: true
+theme: gaia
+class: lead
+---
+
+# Feature flags are debt
+
+And debt wants to be paid
+
+---
+
+## What we found
+
+- 214 flags in the code
+- 131 older than a year
+- 9 that nobody could explain
+
+---
+
+## The rule we made
+
+A flag gets a date when it is born. On that date it goes, or somebody writes down why not.
+
+---
+
+## After six months
+
+38 flags left
+@@ natural-r01 | cover text list compare text end
+# Why we moved our nightly cron jobs to a queue
+Notes from a small backend team, for other backend devs.
+
+# Cron starts a job by the clock
+It runs at 02:00 whether the last run finished or not.
+Nothing tells you about a failure unless you go and look.
+
+# What a queue gives a job
+- A retry when it fails
+- A record of every attempt
+- Work that waits its turn
+- One place to see what is stuck
+
+# Two ways to run the same job
+## Cron
+- Runs at a fixed time
+- Failures show up in the morning
+## Queue
+- Runs when it is handed work
+- Failures are retried and logged
+
+# Not every job needs a queue
+A job that runs once a year can stay on cron.
+A job that must never run twice needs a queue with a lock.
+
+# Move one job this week
+Then check its log the next morning.
+@@ natural-r02 | cover text list text text number end
+# reframekit 0.3: the crop stays where you point
+Out now.
+
+# Until now, the crop followed whatever moved most
+So in a video with two people, it jumped.
+
+# Point at it in one frame, and the window stays
+- A face
+- A ball
+- A sign on a wall
+
+# No model, no download
+The kit looks for the same patch of the picture in the next frame.
+
+# If it loses it, it tells you
+After more than two seconds without it, it stops and says at which second.
+
+# number: About 20 seconds
+for a video of 30 seconds, on a laptop.
+
+# Try reframekit 0.3
+@@ natural-r03 | number
+# number: 10,000 downloads
+We passed that mark this week.
+@@ natural-r04 | quote
+---
+> „Früher habe ich jeden Freitag zwei Stunden Rechnungen abgetippt, heute sind es zehn Minuten.“
+Karin Vogel, führt eine Tischlerei in Passau
+@@ natural-r05 | cover text list text text text end
+# Evde ilk ekmeğinizi yapmak için beş ipucu
+Yeni başlayanlar için kısa notlar.
+
+# Unu ve suyu tartarak ölçün
+Tartıyla ölçmek her seferinde aynı sonucu verir.
+
+# Hamur için üç kural
+- Mayanın kabarmasını bekleyin
+- Hamuru fazla yoğurmayın
+- Suyu ılık tutun, sıcak değil
+
+# Fırını önceden ısıtın
+Fırın ısınmadan ekmeği içeri koymayın.
+Kabuğun rengine son dakikada bakın.
+
+# İlk denemede ekmek yassı çıkabilir
+Bu bir hata değil, bir ders.
+Bir sonraki denemede bir şeyi değiştirin.
+
+# Ekmek soğumadan kesmeyin
+Sıcak ekmek kesilince içi yapışır ve ağırlaşır.
+
+# Sorularınız için bize yazın
+firinimiz.example
+@@ natural-r06 | cover picture picture list end
+# Our checkout is now one page
+Here is what changed.
+
+# Before: four pages
+![The old checkout](before.png)
+
+# Now: one page
+![The new checkout](after.png)
+
+# What changed
+- One page in place of four
+- No account needed any more
+- Pay by card or by bank
+
+# Try the new checkout
+@@ natural-r07 | cover picture picture picture text end
+# Hopla launches on 14 January
+Free for your first three parcels.
+
+# See where your parcel is
+![The map with your parcel on it](home.png)
+
+# Talk to your courier
+![The chat with the courier](chat.png)
+
+# Say where to leave it
+![Where you say where to leave it](safe.png)
+
+# Works on phone and tablet
+
+# Send your first parcel
+hopla.example
+@@ natural-r08 | cover list compare text end
+# 在宅勤務の肩こり、すぐできる対策
+道具はいりません
+
+# 座ったまま肩を動かす
+- 肩をすくめて、すとんと落とす
+- 肩を後ろへ大きく回す
+- 左右の肩甲骨をぐっと寄せる
+- 首をゆっくり横に倒す
+
+# 画面と腕の位置を見直す
+## こりやすい
+画面が低く、首が前に出る
+腕が宙に浮いている
+## 楽になりやすい
+画面の上端は目の高さ
+ひじは机かひじ掛けに
+
+# こまめに立つ
+1時間に一度は、席を立ちましょう。
+飲み物を取りに行くだけでも、同じ姿勢が途切れます。
+
+# まずは今、肩を回そう
+痛みやしびれが続くときは、医療機関へ
+@@ natural-r09 | cover text text text text end
+# Add our MCP server to Claude Code in 4 steps
+Four steps, one of them a single command.
+
+# Step 1: check that Node 22 is installed
+You need Node 22 before you start.
+
+# Step 2: add the server
+Run this in your terminal:
+`claude mcp add makersmcp -- npx -y makersmcp@0.2.12`
+
+# Step 3: check that it is connected
+Start claude, then type /mcp.
+The makersmcp server should show as connected.
+
+# Step 4: ask for something
+Try a request such as "make a brand kit for hopla.test".
+
+# Add it to Claude Code today
+Then ask it for something real.
+@@ natural-r10 | cover number number number number number end
+# Our 2026 in numbers
+
+# number: 3
+big releases.
+
+# number: 26
+languages on the site.
+
+# number: 41
+people who sent us code.
+
+# number: 0 minutes
+of downtime.
+
+# number: 1.2 million
+parcels.
+
+# Thank you, everybody
+@@ natural-r11 | cover list text text
+# Feature flags are debt
+And debt wants to be paid
+
+# What we found
+- 214 flags in the code
+- 131 older than a year
+- 9 that nobody could explain
+
+# The rule we made
+A flag gets a date when it is born. On that date it goes, or somebody writes down why not.
+
+# text: After six months
+38 flags left
+@@ natural-r12 | cover text list text number end
+# Find the leak before it finds your floor
+
+# Water always runs to the lowest point.
+Put the sensor there, and not on a shelf.
+
+# Five places to look first
+- Under the kitchen sink
+- Behind the washing machine
+- Beside the boiler
+- Below the bathroom basin
+- Where the pipes enter the wall
+
+# What to do when it rings
+Shut the main tap first.
+Switch off the wet room's power at the fuse box.
+Lay towels, and take insurance photos before wiping.
+Call a plumber and say what you shut, and when.
+
+# 31 litres
+is what a tap that drips once a second loses in a day.
+
+# Ask us which sensor fits
+tidewell.example
+@@ kinds-r01 | cover text list text compare end
+# cover: Why we moved our nightly cron jobs to a queue
+A short note for backend developers
+
+# text: Cron runs a job at a set time, and then it forgets it.
+[What went wrong for us, and how we found out]
+
+# list: What a queue does for the nightly work
+- A failed job is retried, not lost
+- Jobs wait their turn instead of colliding
+- Each run leaves a record you can read
+- New workers can take on more work
+
+# text: We moved one job at a time.
+[The queue we picked, and why]
+[The first job we moved, and what changed]
+
+# compare:
+## Cron
+Runs at a set time. A failed run waits for the next night.
+## A queue
+Takes each job as it comes. A failed job goes back in line.
+
+# end: Which job would you move first?
+[your handle or company page]
+@@ kinds-r02 | cover text text text text number end
+# cover: reframekit 0.3: the crop stays put
+You point, it follows that
+
+# text: Before, it followed whatever moved most
+So in a video with two people, the crop jumped.
+
+# text: Now you point at it, once
+Pick a place or a thing in one frame, and the window stays on it.
+A face, a ball, a sign on a wall.
+
+# text: No model, no download
+The kit looks for the same patch of the picture in the next frame.
+
+# text: If it loses it, you know where
+Lost for longer than two seconds, it stops there and says at which second.
+
+# number: 20
+seconds
+is about what a 30-second video takes on a laptop.
+
+# end: Try it on a video of yours
+[link]
+@@ kinds-r03 | number
+# number: 10,000
+downloads
+Thank you, we passed that mark this week.
+@@ kinds-r04 | quote
+# quote: „Früher habe ich jeden Freitag zwei Stunden Rechnungen abgetippt, heute sind es zehn Minuten.“
+by: Karin Vogel, führt eine Tischlerei in Passau
+@@ kinds-r05 | cover text list text compare text end
+# cover: Evde ilk kez ekmek yapıyorsanız
+Bu yedi adım sizi ilk ekmeğe götürür
+
+# text: Ekmek dört malzemeyle yapılır: un, su, maya ve tuz.
+Tartın; bardak ölçüsü her undan farklı gelir.
+
+# list: İlk ekmek için dikkat edilecekler
+- Mayayı kaynar suyla değil ılık suyla karıştırın
+- Hamuru acele etmeden kabarmaya bırakın
+- Fırını önceden ısıtın
+- Dilimlemeden önce tamamen soğumasını bekleyin
+
+# text: Hamur kabarmıyorsa çoğu zaman sıcaklık sorunudur.
+Soğuk bir mutfakta hamur çok yavaş kabarır.
+
+# compare:
+## Kabarmadıysa
+Sıcak bir yere alın ve biraz daha bekleyin.
+## Fazla kabardıysa
+Hafifçe bastırıp yeniden şekillendirin.
+
+# text: İlk ekmeğinizi tadın ve notlarınızı alın.
+Bir sonraki denemede neyi değiştireceğinizi yazın.
+
+# end: Sorularınız için bize yazın
+firinimiz.example
+@@ kinds-r06 | cover picture picture compare end
+# cover: Our new checkout is one page
+No account needed any more
+
+# picture: Before: our old checkout
+![The old checkout](before.png)
+
+# picture: After: our new checkout
+![The new checkout](after.png)
+
+# compare:
+## Before
+Four pages.
+An account needed.
+## Now
+One page.
+No account needed.
+Pay by card or by bank.
+
+# end: Try the new checkout
+[address]
+@@ kinds-r07 | cover picture picture picture text end
+# cover: Hopla launches on 14 January
+Hopla, the parcel app
+
+# picture: Follow your parcel on the map.
+![The map with a parcel on it](home.png)
+
+# picture: Chat with your courier directly.
+![The chat with the courier](chat.png)
+
+# picture: Say where to leave it.
+![Where you say where to leave the parcel](safe.png)
+
+# text: Free for your first three parcels
+Available on phone and tablet.
+
+# end: Get Hopla from 14 January
+hopla.example
+@@ kinds-r08 | cover list text list end
+# cover: 在宅勤務の肩こりを軽くする
+席ですぐできる対策
+
+# list: まず机まわりを見直す
+- 画面の上端は目の高さに
+- ひじは90度くらいに
+- 足の裏は床につける
+- 腰は背もたれにつける
+
+# text: 肩をすくめて、ストンと落とす
+両肩を耳に近づけて5秒キープ。
+力を抜いて、一気に下ろします。
+これを数回くり返します。
+痛みやしびれがあれば中止して受診を。
+
+# list: 固まる前にこまめに動く
+- 1時間に一度は立ち上がる
+- 肩を大きく後ろに回す
+- 胸を開いて深呼吸する
+- 蒸しタオルで肩を温める
+
+# end: 次の休憩で、肩を回してみましょう
+@@ kinds-r09 | cover text text text text end
+# cover: Add our MCP server to Claude Code in 4 steps
+
+# text: Step 1: you need Node 22.
+Check your version in a terminal first.
+
+# text: Step 2: add the server with one command.
+`claude mcp add makersmcp -- npx -y makersmcp@0.2.12`
+
+# text: Step 3: start Claude and type /mcp.
+The list should show makersmcp as connected.
+
+# text: Step 4: ask for something.
+"make a brand kit for hopla.test"
+
+# end: Try it on a project of yours
+[your handle or link]
+@@ kinds-r10 | cover number number number number number end
+# cover: Our 2026 in five numbers
+
+# number: 3
+big releases in 2026.
+
+# number: 26
+languages on our site.
+
+# number: 41
+people sent us code.
+
+# number: 0
+minutes of downtime.
+
+# number: 1.2 million
+parcels in our 2026.
+
+# end: Thank you, everybody.
+@@ kinds-r11 | cover list text text
+# cover: Feature flags are debt
+And debt wants to be paid
+
+# list: What we found
+- 214 flags in the code
+- 131 older than a year
+- 9 that nobody could explain
+
+# text: The rule we made
+A flag gets a date when it is born.
+On that date it goes, or somebody writes down why not.
+
+# text: After six months
+38 flags left
+@@ kinds-r12 | cover text list text number end
+# cover: Find the leak before it finds your floor
+
+# text: Water always runs to the lowest point.
+Put the sensor there, and not on a shelf.
+
+# list: Five places to look first
+- Under the kitchen sink
+- Behind the washing machine
+- Beside the boiler
+- Below the bathroom basin
+- Where the pipes enter the wall
+
+# text: What to do when it rings
+Shut the main tap, often by the meter or stairs.
+Cut the wet room's power at the fuse box.
+Put towels down, and take insurance photos before wiping.
+Call a plumber and say what you shut.
+
+# number: 31
+litres
+is what a tap that drips once a second loses in a day.
+
+# end: Ask us which sensor fits
+tidewell.example
+@@ deck-ar | cover list number quote compare end
+# اعثر على التسرب قبل أن يصل إلى أرضيتك
+
+# خمسة أماكن ابدأ بها
+- تحت حوض المطبخ
+- خلف الغسالة
+- بجانب السخان
+- أسفل مغسلة الحمام
+- حيث تدخل الأنابيب إلى الجدار
+
+# 31 لترا
+هذا ما يفقده في اليوم صنبور يقطر مرة كل ثانية.
+
+---
+> «رنّ الجهاز يوم الأحد، ووجد السباك شقا خلف السخان بالكاد أستطيع رؤيته.»
+مارا، صاحبة مقهى
+
+# قبل وبعد
+## قبل
+لا أحد يعرف من أين يأتي الماء.
+## بعد
+رسالة على هاتفك في الدقيقة الأولى.
+
+# اسألنا أي جهاز يناسبك
+tidewell.example
+@@ deck-de | cover list number quote compare end
+# Datenschutzgrundverordnung in fünf Minuten
+
+# Was jede Lieferung braucht
+1. Handelsrechnung
+2. Ursprungszeugnis
+3. Versicherungsbestätigung
+4. Ausfuhranmeldung
+
+# 18 Arbeitstage
+dauert die Genehmigung, wenn alle Unterlagen vollständig sind.
+
+---
+> „Früher habe ich jeden Freitag zwei Stunden Rechnungen abgetippt, heute sind es zehn Minuten.“
+Karin Vogel, führt eine Tischlerei in Passau
+
+# Selbst machen oder abgeben?
+## Selbst
+Günstiger, aber jede Änderung der Vorschriften trifft Sie zuerst.
+## Abgeben
+Ein Ansprechpartner, der die Zollbestimmungen täglich liest.
+
+# Fragen Sie uns
+hafen.example
+@@ deck-terminal | cover list text number quote picture compare end
+# 22+ years of shipping software
+
+# git log --oneline career
+- 2023 founded hopla.test
+- 2018 orchard
+- 2013 tidewellpay
+- 2010 founded mudlarkapp
+- 2004 initial commit
+
+# From Pascal 7 to generative AI infrastructure.
+
+# 22+ years
+first line of code in 2004
+
+---
+> “free open source kits for makers, one mcp”
+makersmcp.com
+
+# A site that is a terminal.
+![The home page of karinvogel.example](home-desktop.png)
+
+# Then and now
+## 2004
+A form, a button and a database under the desk.
+## 2026
+An agent, nine kits and a queue of GPUs.
+
+# type help and press enter
+karinvogel.example
+@@ deck-hopla | cover text list number quote picture compare end
+# What a courier knows about your parcel
+
+# A parcel that fits through the letter box arrives.
+All the others wait for you.
+
+# Five things that slow a parcel down
+- A door with no name on it
+- A bell that nobody hears
+- The wrong floor
+- Rain on the label
+- A dog at the gate
+
+# 42 minutes
+from the shop's counter to your door, across the whole town.
+
+---
+> “I ring once and I wait. If you are in the garden, leave me a note and I will come and find you.”
+Ilse Brandt, courier since 2019
+
+# Half of my way to work is a path and not a road.
+![A path between bluebells in the woods](woods.jpg "fill")
+
+# At the door or at the shop
+## At the door
+- Ring
+- Sign
+- Done
+## At the shop
+- Any day until eight
+- Your name is enough
+
+# Ask your courier
+hopla.example
+@@ deck-studio | cover text list number quote picture compare end
+# We plan and draw gardens people walk through.
+Mudlark, a garden studio
+
+# One team for the whole garden.
+
+# A quiet way to a difficult garden
+1. Measure
+2. Draw
+3. Plant
+4. Water and wait
+
+# 1 team
+from the first drawing to the hundredth summer.
+
+---
+> “Honest prices, weekly pictures you can point at, and one team that stays reachable.”
+How we work
+
+# Every garden has a detailed write-up on our site.
+![The home page of mudlark.example](mudlark-desktop.png)
+
+# When to call us
+## Early
+You have a field and a date, and nobody to plan it yet.
+## Late
+You have a garden, and it no longer keeps up with its weeds.
+
+# Start a garden
+mudlark.example
+@@ deck-ja | cover list number quote text end
+# 水漏れを、床に届く前に見つける
+
+# 最初に見る五つの場所
+- 台所の流しの下
+- 洗濯機のうしろ
+- 給湯器のそば
+- 洗面台の下
+- 配管が壁に入るところ
+
+# 31リットル
+一秒に一滴落ちる蛇口から、一日に失われる水の量です。
+
+---
+> 「日曜日に鳴りました。配管工が給湯器のうしろに、ほとんど見えないひびを見つけました。」
+マーラ、カフェの店主
+
+# 鳴ったときにすること
+まず元栓を閉めます。
+水まわりの電源を切ります。
+拭く前に写真を撮ります。
+
+# どのセンサーが合うか、聞いてください
+tidewell.example
+@@ deck-long | cover text text list number quote picture compare end
+# How we cut the way from a merged change to a live page to under three minutes
+and what we would not do again
+
+# text: Nobody on the team remembers who wrote the script that every release still waits for, and everybody on the team is afraid of the day it stops.
+
+# We moved one step at a time, and wrote down each one
+First the tests ran side by side, and the slowest file set the pace for all the others.
+Then the pictures were made once and kept, in place of at every build.
+Then the pages that nobody had changed stayed where they were.
+The last step was to delete the script.
+
+# Seven questions to ask before you add another step
+- Who reads its result, and on which day?
+- What happens when it fails at night?
+- Does it say what went wrong in plain words?
+- Can somebody new run it alone?
+- Is it slower than doing it by hand?
+- Which older step can go in its place?
+- Who takes it out again?
+
+# 1 290 000 minutes
+of waiting a year, counted over all the people who sat in front of a bar that moved from left to right.
+
+---
+> “I used to start a release, make tea, drink the tea, wash the cup and come back to a page that said it had failed in the second minute, eleven minutes before I looked.”
+Aleksandra Wojciechowska, who keeps the release notes of a team of forty
+
+# The page names the step that is slow, in place of drawing a bar
+![The home page of makersmcp.com](mm-desktop.png)
+
+# What we stopped doing, and what we do now
+## Before the change
+- One long run for every small change
+- A message to forty people when it failed
+- A script that nobody dared to touch
+## After the change
+- Only what changed is built again
+- A message to the one who changed it
+- Forty lines that everybody has read
+
+# Read all of it, with the numbers
+github.com/makersmcp/easycarouselkit
+@@ deck-makersmcp | cover list text number picture compare quote picture compare end
+# Free kits for makers. One MCP.
+
+# What you can ask for
+- A website's logo files, colors and fonts
+- Clean screenshots and a short demo
+- A launch film with music
+- One video, reframed for each place
+- Captions in your product's own fonts
+
+# Each kit works on its own.
+One MCP brings them all to your agent.
+
+# 26 languages
+is how many our site speaks, from Arabic to Vietnamese.
+
+# It reads well on a phone, too.
+![The home page of makersmcp.com on a phone](mm-phone.png)
+
+# On your computer or on ours
+## On yours
+`npx makersmcp` runs every kit here, and your files stay with you.
+## On ours
+Add one address to your app, and the work runs on our machines.
+
+---
+> “Make a launch film for hopla.test, 20 seconds, square.”
+What you type, and nothing more
+
+# Nothing to install: the kits run on makersmcp.com.
+![The home page of makersmcp.com](mm-desktop.png)
+
+# Two pages of one site
+## Home
+![The home page](mm-phone.png)
+## Setup
+![The setup page](mm-setup.png)
+
+# Start with one kit
+makersmcp.com
+@@ deck-poster | cover text list number quote picture compare end
+# Poster duvarda nasıl güzel durur?
+
+# Göz hizasına asın.
+Posterin ortası yerden 145 santim yukarıda olsun.
+
+# Asmadan önce beş dakika
+- Duvarın tozunu alın
+- Posteri düz bir masada bekletin
+- Yerini kurşun kalemle işaretleyin
+- Çerçeveyi teraziyle ayarlayın
+- Karşısına geçip bir kez daha bakın
+
+# %70
+Duvardaki boşluğun bu kadarını doldurması yeter.
+
+---
+> “Salonun tek bir posteri olsun, ama gerçekten sevdiğiniz film olsun.”
+Bir film afişi tutkunu
+
+# Gece de güzel görünsün: ışığı yandan verin.
+![Gece gökyüzü](sky.jpg "fill")
+
+# Çerçeveli mi, çerçevesiz mi?
+## Çerçeveli
+Uzun ömürlü, ağır, tek başına durur.
+## Çerçevesiz
+Hafif, değiştirmesi kolay, yan yana asılır.
+
+# Siz hangisini asardınız?
+filmafisleri.example
+@@ deck-short | cover text text list number quote picture compare number text end
+# Ship it.
+
+# Rest
+
+# Sleep is part of the work.
+
+# Two rules
+- Be kind
+- Be early
+
+# 3 days
+
+---
+> “Less.”
+
+# Look up.
+![A sky at night](sky.jpg)
+
+# Then and now
+## Then
+Fax
+## Now
+Chat
+
+# number: 0
+errors
+
+# Sleep
+Then ship.
+
+# Thanks
+@@ deck-export | cover text list number quote picture compare end
+# İhracatta en çok sorulan beş belge
+
+# Belge eksikse mal gümrükte bekler.
+Yükleme gününden önce listeyi birlikte kontrol edin.
+
+# Yüklemeden önce hazır olsun
+1. Ticari fatura
+2. Çeki listesi
+3. Menşe belgesi
+4. Taşıma belgesi
+5. Sigorta poliçesi
+
+# 5 belge
+çoğu sevkiyat için yeterlidir, alıcının ülkesi ek belge isteyebilir.
+
+---
+> “Belgeyi yükleme günü değil, sipariş günü konuşun.”
+Dış ticaret operasyon ekibi
+
+# Her sevkiyatın bir takvimi olsun.
+![Bir liman](port.jpg "fill")
+
+# Kim hazırlar?
+## Siz
+Fatura, çeki listesi ve ürün bilgileri.
+## Biz
+Menşe belgesi, gümrük beyanı ve takip.
+
+# Sorularınız için bize yazın
+liman.example
+@@ deck-tidewell | cover text list number quote picture text end
+# Find the leak before it finds your floor
+
+# Water always runs to the lowest point.
+Put the sensor there, and not on a shelf.
+
+# Five places to look first
+- Under the kitchen sink
+- Behind the washing machine
+- Beside the boiler
+- Below the bathroom basin
+- Where the pipes enter the wall
+
+# 31 litres
+is what a tap that drips once a second loses in a day.
+
+---
+> “It rang on a Sunday. The plumber found a crack behind the boiler that I could hardly see.”
+Mara Lindqvist, owns a café in Gothenburg
+
+# Leaves in the gutter today, water in the wall tomorrow.
+![Red leaves of a Japanese maple](acer.jpg "fill")
+
+# What to do when it rings
+Shut the main tap first.
+Switch off the wet room's power at the fuse box.
+Lay towels, and take pictures before you wipe.
+Call a plumber and say what you shut, and when.
+
+# Ask us which sensor fits
+tidewell.example

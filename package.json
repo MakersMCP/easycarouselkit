@@ -1,0 +1,40 @@
+{
+  "name": "easycarouselkit",
+  "version": "0.1.0",
+  "description": "Lay words out as slides for a carousel post on Instagram, LinkedIn, TikTok or X, or as one single card, in the product's own colors, fonts and logo, as PNG and PDF, with every line checked to fit and to be readable on a phone.",
+  "license": "MIT",
+  "author": "Emin Budak",
+  "homepage": "https://github.com/MakersMCP/easycarouselkit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MakersMCP/easycarouselkit.git"
+  },
+  "bugs": "https://github.com/MakersMCP/easycarouselkit/issues",
+  "bin": {
+    "easycarouselkit": "skills/easycarouselkit/scripts/easycarouselkit.js"
+  },
+  "main": "skills/easycarouselkit/scripts/easycarouselkit.js",
+  "files": [
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  },
+  "keywords": [
+    "carousel",
+    "slides",
+    "social-media",
+    "linkedin",
+    "instagram",
+    "design",
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "cursor"
+  ]
+}

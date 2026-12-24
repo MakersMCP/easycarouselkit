@@ -1,0 +1,442 @@
+@@ a01 | cover, then number slides: the classic listicle cover
+# 7 mistakes founders make
+Number 4 costs the most.
+
+# Hiring too early
+You pay for work that is not there yet.
+
+# Follow for more
+@hopla
+@@ a02 | cover (de)
+# 5 Tipps gegen Rückenschmerzen
+Für alle, die viel sitzen.
+
+# Stehen Sie jede Stunde auf
+Zwei Minuten reichen.
+
+# Fragen Sie uns
+hopla.example
+@@ a03 | cover (year review)
+# 2026 in numbers
+What our small team shipped.
+
+# 41 people
+sent us code.
+
+# Thank you
+@@ a04 | cover of release notes
+# 0.3.0 is out
+Point at a thing and the crop stays on it.
+
+# Try it
+npx reframekit
+@@ a05 | cover (tr)
+# 3 adımda ekmek
+Evde ilk kez yapanlar için.
+
+# Unu tartın
+Bardak her seferinde başka gelir.
+
+# Bize yazın
+firinimiz.example
+@@ b01 | number: ten thousand (fr, plain space as typed on a keyboard)
+# Merci !
+
+# 10 000 téléchargements
+en une semaine.
+
+# On continue
+hopla.example
+@@ b02 | number: 1 290 euros (fr)
+# Ce que coûte une fuite
+
+# 1 290 €
+par an, pour une famille.
+
+# Parlez-nous
+tidewell.example
+@@ b03 | number: 73 % (de, DIN 5008 asks for the space)
+# Weniger Retouren
+
+# 73 % weniger Retouren
+seit wir jede Größe messen.
+
+# Fragen Sie uns
+hopla.example
+@@ b04 | number: 49 € (de)
+# Ein Preis für alle
+
+# 49 € im Monat
+für das ganze Team.
+
+# Jetzt testen
+hopla.example
+@@ b05 | number: 12 000 with NNBSP and 50 % with NBSP, set as a typographer does
+# Nos chiffres
+
+# 12 000 colis
+par jour.
+
+# 50 %
+arrivent le lendemain.
+
+# Merci
+@@ b06 | number: ranges
+# How long it takes
+
+# 10–12 minutes
+from the first call to the slides.
+
+# 3-5 days
+until the parcel is there.
+
+# number: 20–30 %
+less paper.
+
+# Ask us
+hopla.example
+@@ b07 | phone number on the end slide
+# Wir helfen am Telefon
+
+# Mo bis Fr, 9 bis 17 Uhr
+Auch auf Türkisch.
+
+# +49 89 1234567
+Rufen Sie uns an.
+@@ b08 | phone number (tr)
+# Bize ulaşın
+
+# Hafta içi her gün
+Sabah dokuzdan akşam altıya kadar.
+
+# 0532 123 45 67
+Mesaj da olur.
+@@ b09 | temperature
+# Brot backen
+
+# 21 °C
+ist die beste Temperatur für den Teig.
+
+# 21°C
+ist die beste Temperatur für den Teig.
+
+# −18 °C
+im Gefrierfach hält es drei Monate.
+
+# Guten Appetit
+@@ b10 | units right after
+# Smaller builds
+
+# 16GB of RAM
+is all it needs.
+
+# 5ms
+for one question.
+
+# 24h support
+by people.
+
+# 3x faster
+than before.
+
+# $1.2M saved
+in a year.
+
+# $9/mo
+for the whole team.
+
+# Try it
+@@ b11 | parts and shares
+# Who opens the mail
+
+# 1 in 5
+opens it on a phone first.
+
+# 9 out of 10
+never scroll to the end.
+
+# 3 von 4 Kunden
+kommen wieder.
+
+# Read on
+hopla.example
+@@ b12 | steps with a number and a dash
+# How to return a parcel
+
+# 1 – Open the app
+Tap the parcel.
+
+# 2 – Print the label
+Any printer will do.
+Or show the code at the shop.
+
+# 3 – Drop it off
+Any shop takes it.
+
+# Done
+@@ b13 | steps 1. 2. 3. as headings
+# How to return a parcel
+
+# 1. Open the app
+Tap the parcel.
+
+# 2. Print the label
+Any printer will do.
+
+# Step 3: Drop it off
+Any shop takes it.
+
+# Done
+@@ b14 | dates as large lines
+# Hopla launches
+
+# 14 January
+on phone and tablet.
+
+# 24.12.2026
+is the last day for orders.
+
+# 2027 wird anders
+Ein Lager, ein Team.
+
+# Save the date
+hopla.example
+@@ c01 | German address and date under a cover: two lines
+# Wir ziehen um
+24. Januar, ab 18 Uhr
+5. Etage, links
+@@ c02 | one card, German date line under the large line
+# Tag der offenen Tür
+24. Januar, 10 bis 16 Uhr
+@@ c03 | Turkish day by day, not one after the other
+# Mayanın üç günü
+1. gün: karıştırın
+3. gün: besleyin
+7. gün: ekmek yapın
+
+# Bize yazın
+@@ c04 | a list that goes on over two slides
+# Ten rules for a good name
+
+# Rules 1 to 3
+1. Short
+2. Easy to say
+3. Easy to spell
+
+# Rules 4 to 6
+4. Not taken
+5. No numbers
+6. No hyphens
+
+# Pick one today
+@@ c05 | all items written 1. as many Markdown writers do
+# Setup
+
+# Three commands
+1. `git clone`
+1. `npm ci`
+1. `npm test`
+
+# Done
+@@ c06 | intro line before the items
+# What we found
+We looked at every flag in the code:
+- 214 flags
+- 131 older than a year
+- 9 that nobody could explain
+@@ c07 | Marp slide with title, subtitle and bullets
+# Q4 review
+## What went well
+- Two releases
+- No downtime
+
+---
+
+# Next
+@@ c08 | footnote with a star
+# 49 € im Monat*
+Für das ganze Team, ohne Vertrag.
+* zzgl. 19 % MwSt.
+@@ c09 | price with an extra
+# Komplett für 49 €
++ 4,90 € Versand
+@@ c10 | bullets pasted from a post
+# What is new
+• Focus on a place
+• Focus on a thing
+• No model
+• No download
+• Works on a laptop
+
+# Try it
+@@ c11 | sub points
+# Before you ship
+- Tests
+  - on Linux
+  - on macOS
+- Notes
+- Tag
+@@ c12 | list indented as a whole
+# Three rules
+  - Be kind
+  - Be early
+  - Be brief
+@@ c13 | wrapped items (README)
+# What it does
+- Follows a face, a ball or a sign through the
+  whole video
+- Stops where it loses it and says at which
+  second
+- Needs no model
+@@ c14 | wrapped paragraph (README)
+# reframekit
+Cuts one video for every place. You point at a place or a thing
+in one frame and the window stays on it, without a model and
+without a download.
+
+# Try it
+npx reframekit
+@@ d01 | quote with the name in the quote block, the usual Markdown way
+# What people say
+
+---
+> I ring once and I wait. If you are in the garden, leave me a note.
+> — Ilse Brandt, courier since 2019
+
+# Ask your courier
+@@ d02 | the same with an empty line
+> I ring once and I wait.
+>
+> — Ilse Brandt, courier since 2019
+@@ d03 | name with a hyphen
+> I ring once and I wait.
+- Ilse Brandt, courier since 2019
+@@ d04 | name before the quote
+# Karin Vogel, Tischlerei in Passau
+> „Heute sind es zehn Minuten.“
+@@ d05 | quote inside a quote, an apostrophe, French guillemets
+> « Elle m'a dit : “N'oublie pas l'eau”, et c'est tout. »
+Zoé, à l'atelier d'Étienne
+@@ d06 | note box of a GitHub README
+# Before you start
+> [!NOTE]
+> You need Node 22 or newer.
+@@ d07 | wrapped quote
+> Früher habe ich jeden Freitag zwei Stunden
+> Rechnungen abgetippt, heute sind es zehn
+> Minuten, und den Rest des Nachmittags
+> bin ich in der Werkstatt und nicht am
+> Schreibtisch.
+Karin Vogel
+@@ e01 | gender stars in one line (de)
+# Für Nutzer*innen und Entwickler*innen
+Alle Kund*innen und Partner*innen sind willkommen.
+@@ e02 | globs outside backticks
+# What it deletes
+All *.log and *.tmp files.
+Nothing under src/**/*.ts is touched.
+@@ e03 | multiplication
+# Count it yourself
+3*4 is 12 and 5*6 is 30.
+@@ e04 | struck price
+# ~~$99~~ $49
+Until Sunday.
+@@ e05 | words of code outside backticks
+# snake_case or camelCase?
+__init__ and max_retries stay as they are.
+Array<string> and Promise<void> too.
+@@ e06 | entities
+# Don&#39;t panic
+Fish &amp; chips &mdash; from 5&nbsp;&euro; &hellip;
+@@ e07 | br in the two other spellings
+# One line<br/>and another
+A<br />B
+@@ e08 | Windows path and commands with stars
+# Where it lies
+C:\_data\[old]\*.log
+`rm -rf build/\*.tmp`
+`SELECT * FROM users WHERE name LIKE '%_x'`
+@@ e09 | a command with two dashes
+# Add it
+`claude mcp add makersmcp -- npx -y makersmcp@0.2.12`
+@@ e10 | apostrophe typed as a backtick
+# Karin`s Tischlerei
+Geht`s noch schneller?
+@@ e11 | hashtags and handles
+# C# 14 is here
+#dotnet #csharp
+@hopla
+@@ e12 | hash without a space (zh, and people in a hurry)
+#为什么我们换了队列
+夜里的任务不再丢失。
+
+#怎么开始
+先搬一个任务。
+@@ e13 | full-width hash
+＃ 三つの理由
+道具はいりません
+@@ e14 | footnote reference, highlight, reference link
+# Reading slows[^1]
+It is ==0.2 degrees== for most, see [the review][1].
+[^1]: Brandt and Weber 2011
+@@ f01 | gaps an assistant leaves
+# number: [Q3 revenue]
+[What went wrong for us, and how we found out]
+[your handle or company page]
+@@ f02 | editor's words in a quote
+> “[The team] shipped it in […] two days [sic].”
+Ada
+@@ f03 | a regular expression and an array
+# How it matches
+[a-z]+ and arr[i] are the same as before.
+@@ g01 | kind words that are the writer's own
+# Text: Karin Vogel
+Fotos: Jonas Weber
+@@ g02 | Marp heading with the kind written before
+---
+
+## number: 42 minutes
+from the shop to your door.
+@@ g03 | a kind with nothing after it, and an empty heading
+# text:
+
+#
+
+# Next
+@@ g04 | picture without words
+# 
+![A path between bluebells](woods.jpg)
+@@ g05 | picture names of a Mac
+# The old checkout
+![Old checkout](Screenshot 2026-12-24 at 10.15.02.png)
+@@ g06 | name with brackets
+# The old checkout
+![Old checkout](checkout (1).png)
+@@ g07 | Marp background picture
+---
+marp: true
+---
+
+![bg right:40%](woods.jpg)
+
+# Half of my way is a path
+@@ g08 | before and after without ##
+# Before and after
+![Before](before.png)
+![After](after.png)
+@@ g09 | before and after with ##
+# Our checkout
+## Before
+![The old one](before.png)
+Four pages
+## After
+![The new one](after.png)
+One page
+@@ g10 | comparison with items in each half
+# Cron or a queue
+## Cron
+- Runs at a fixed time
+- Fails in silence
+## Queue
+- Runs when there is work
+- Tries again

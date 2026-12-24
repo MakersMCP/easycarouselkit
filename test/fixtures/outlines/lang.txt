@@ -1,0 +1,166 @@
+@@ k01 | ja: heading 'three points', text or cover, not a figure
+# 在宅勤務の肩こり
+
+# 3つのポイント
+座り方、立ち方、休み方。
+
+# 2026年の新機能をまとめて紹介します
+ひと目でわかります。
+
+# 1月14日発売
+HoplaとTidewellで。
+
+# 10年使っても壊れない理由を開発チームに聞きました
+
+# 31リットル
+一日に失われる水の量です。
+
+# お問い合わせはこちら
+hopla.example
+@@ k02 | zh: numbered steps and a heading that begins with a number
+# 如何退货
+
+# 1、打开应用
+点一下包裹。
+
+# 5个常见错误以及怎样避免它们
+第三个最常见。
+
+# 1.2亿次下载
+只用了一年。
+
+# 联系我们
+hopla.example
+@@ k03 | ko
+# 반품하는 방법
+
+# 3가지 이유
+짧게 말씀드립니다.
+
+# 2026년 1월 출시
+휴대폰과 태블릿에서.
+
+# 문의하기
+hopla.example
+@@ k04 | ja: a last slide of a long text, not an end
+# はじめに
+
+# 長いあいだ使ってくださったみなさんに、この場を借りてお礼を申し上げます。来年もまた同じ場所で、同じ道具を作り続けていきますので、どうぞよろしくお願いいたします。
+困ったときはいつでも声をかけてください。私たちは小さなチームですが、届いた声にはかならず返事をします。
+@@ k05 | ar: Arabic digits as a figure
+# قبل أن تسافر
+
+# ٤٢ دقيقة
+من المتجر إلى بابك.
+
+# ٪٧٣
+من الطلبات تصل في اليوم نفسه.
+
+# اسألنا
+hopla.example
+@@ k06 | fa: Persian digits, a list numbered in them
+# پیش از سفر
+
+# ۴۲ دقیقه
+از فروشگاه تا خانه.
+
+# سه گام
+۱. برنامه را باز کنید
+۲. بسته را بزنید
+۳. تمام
+
+# از ما بپرسید
+@@ k07 | fr: hard spaces as a typographer sets them
+# Nos chiffres
+
+# 12 000 colis
+par jour.
+
+# 50 %
+arrivent le lendemain.
+
+# 1 290 €
+par an.
+
+# Merci !
+@@ k08 | tr: percent before the digits, a suffix after them
+# Poster duvarda
+
+# %40 indirim
+Cuma gününe kadar.
+
+# %40'ı boş
+Duvarın bu kadarı boş kalsın.
+
+# 10'da 9
+müşterimiz geri geliyor.
+
+# 1.250 TL
+kargo dahil.
+
+# Bize yazın
+@@ k09 | tr: ordinals in lines
+# Kargo süresi
+1. gün hazırlanır, 3. gün kapınızda.
+
+# 2. sınıf değil
+Hep birinci kalite.
+
+# Adresimiz
+Bağdat Caddesi 12
+3. kat, daire 5
+
+# Bize uğrayın
+@@ k10 | de: opening hours and an address on the last slide
+# Neueröffnung
+Ab Januar in Passau.
+
+# Besuchen Sie uns
+Ludwigstraße 5, 2. Stock
+Mo bis Fr, 9 bis 18 Uhr
+@@ k11 | en: address and handle on the last slide
+# Find the leak
+
+# Ask us
+tidewell.example
+@tidewell
+@@ k12 | en: title slide of a talk
+# Moving to a queue
+Karin Vogel
+24 December 2026
+
+# Why
+@@ k13 | th: a last slide
+# วิธีคืนพัสดุ
+
+# ถามเราได้เลย
+hopla.example
+@@ k14 | en: figure at the end of the words
+# Our year
+
+# number: Downtime: 0 minutes
+in twelve months.
+
+# number: Up to 40% less
+paper.
+
+# number: Twice as fast
+as before.
+
+# Thanks
+@@ k15 | en: single card, a sentence that begins with a year
+# 2026 was loud
+Nobody slept.
+@@ k16 | en: prices with a period and with a from
+# Prices
+
+# €49/month
+for the whole team.
+
+# from $9
+a month.
+
+# 2 for 1
+until Sunday.
+
+# Order
