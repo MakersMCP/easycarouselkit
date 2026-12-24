@@ -70,7 +70,7 @@ A deck made for Marp or Slidev is read as well: its settings are passed over, an
 ## Requirements
 
 - Node.js 22 or newer.
-- Google Chrome 133 or newer, or a Chromium, Edge or Brave of the same age. It is looked for on your PATH and where macOS and Windows install it; `CHROME_PATH` names another one, as a whole path or a name on your PATH. Its tests ran with Google Chrome 155 on Ubuntu 26.04 and with Google Chrome 159 on Ubuntu 22.04 and 24.04. Nothing has been tried yet on macOS or Windows, for which it is written too, nor with Chromium, Edge or Brave.
+- Google Chrome 133 or newer, or a Chromium, Edge or Brave of the same age. It is looked for on your PATH and where macOS and Windows install it; `CHROME_PATH` names another one, as a whole path or a name on your PATH. Its tests run with Google Chrome and Node.js 22 and 24 on Ubuntu 22.04, on Ubuntu 24.04 and on GitHub's ubuntu-latest runner, on every push and before every release, and ran with Google Chrome 155 on Ubuntu 26.04. It is written for macOS and Windows as well: 0.1.0 ran once on macOS 26 (arm64) and once on Windows Server 2025, with Google Chrome 159, on 2026-12-24. Chromium, Edge and Brave have not been tried.
 - A font that has the letters of your words, in `--fonts` or on the computer. A letter no font has stops the run and is named.
 - About 1 GB of free memory for 35 slides with a large photo each, which take one to two minutes; ten slides of words need less than half of that, and a few seconds.
 - For those 35 slides also about 100 MB of room in the temporary folder and 170 MB where they go; ten slides of words need a few MB. `TMPDIR` names another temporary folder.
