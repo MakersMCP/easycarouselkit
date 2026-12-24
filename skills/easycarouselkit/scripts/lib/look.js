@@ -29,7 +29,7 @@ const DEEP = 0.72; //    and in the second tone of a dark page
 const LOGO_SEEN = 3; //  the contrast every part of a logo has on its field, WCAG's for signs
 const LOGO_PALE = 1.5; // what a part of a many-colored one given by hand has at the least
 const LOGO_GONE = 1.2; // under this nobody sees it, whatever ground its brand is said to have
-const LINES = 2.4; //    what a dark drawing needs on a dark field, for its thin lines to be seen
+const LINES = 2.4; //    what a drawing needs on a dark field, for its thin lines to be seen
 const PALE = 0.85; //    the lightness from which a color of little chroma is a tint
 
 // A color in OKLab, in which equal distances look equally large (Björn Ottosson, 2020).
@@ -63,9 +63,8 @@ const told = (a, b, far = SEEN) =>
   apart(a, b) > far && (!bothDark(a, b) || contrast(a, b) >= LOGO_GONE || byHue(a, b) > SEEN);
 
 // Whether a picture's side stands out from a field. The lines of a see-through one are all there is
-// of it, so between two dark colors they need more.
-const shows = (field, side, clear) =>
-  (clear && bothDark(field, side) ? contrast(field, side) >= LINES : told(field, side, EDGE));
+// of it, so on a dark field they need more.
+const shows = (field, side, clear) => (clear && isDark(field) ? contrast(field, side) >= LINES : told(field, side, EDGE));
 
 // Whether a color is a pale tint, as the bands of a light page are.
 function pale(color) {
@@ -78,7 +77,7 @@ function pale(color) {
 // ground, on which its logo is known to be seen.
 function turned(brand) {
   const turn = Boolean(brand.theme) && (brand.theme === "dark") !== isDark(brand.ground);
-  return { ...brand, ...(turn ? { ground: brand.ink, ink: brand.ground } : {}), home: brand.ground };
+  return { ...brand, ...(turn ? { ground: brand.ink, ink: brand.ground } : {}), home: brand.home || brand.ground };
 }
 
 // The better of two inks on a color, the first where both read alike.
@@ -140,11 +139,15 @@ function fieldsOf(brand) {
   // On a dark page without a color the words that count stand on that page, as it was asked for,
   // and a tone is the second field. So does a quote that is all there is.
   const bare = Boolean(tones) && !color;
+  // A light page in a ground by hand has that ground under what was said too, and no tone of it.
+  const asked = Boolean(brand.asked) && !color;
   const lit = tones && [brand.ink, mix(G, brand.ink, TINT)];
   // Where neither the page nor the ink reads, as white and slate on a strong orange, black or white does.
   const own = (field) => better(field, G, brand.ink);
   const ink = (field) => (contrast(field, own(field)) >= LOGO_SEEN ? own(field) : better(field, BLACK, WHITE));
   const carries = (field) => contrast(field, ink(field)) >= READS;
+  // Where a sign stands: the first field that carries small words, else the one that comes nearest to it.
+  const signed = [C, K, G].find(carries) || [C, K, G].sort((a, b) => contrast(b, ink(b)) - contrast(a, ink(a)))[0];
   const below = (field) => (tones || ink(field) !== own(field) ? G : ink(field));
   function behind(fields, sides, clear = false) {
     const all = clear && tones ? [...fields, tones[1], lit[0]] : fields;
@@ -153,7 +156,7 @@ function fieldsOf(brand) {
     return all.find((field) => sides.every((side) => shows(field, side, clear))) || [...all].sort((a, b) => nearest(b) - nearest(a))[0];
   }
   return {
-    C, K, G, front: bare ? G : C, strip: bare ? C : G, said: bare ? G : K, saidAlone: tones ? G : K, lit, ink, carries, below, behind,
+    C, K, G, front: bare ? G : C, strip: bare ? C : G, said: bare || asked ? G : K, saidAlone: tones || asked ? G : K, lit, signed, ink, carries, below, behind,
   };
 }
 

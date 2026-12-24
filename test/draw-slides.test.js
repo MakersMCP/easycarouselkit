@@ -136,12 +136,12 @@ test("a picture is small only where it is drawn larger than it is, by the pixels
 // And it said so of a color that was the ground itself, which every slide had; and nothing of one
 // for which the slides had no field.
 test("a color by hand that is on no slide is told with what helps, unless it is the page's own", chrome, async () => {
-  const given = async (color, { outline = "# Water finds a way\n", ...brand } = {}) => {
+  const given = async (color, { outline = "# Water finds a way\n", sign = null, ...brand } = {}) => {
     const own = { name: "", ground: "#ffffff", ink: "#111111", color, colors: [{ hex: color, role: "given" }], ...brand };
-    const { look, ...got } = await slidesDrawn(jobOf(outline, { logo: null, brand: own }));
+    const { look, ...got } = await slidesDrawn(jobOf(outline, { logo: null, sign, brand: own }));
     return [said({ ...got }, "brand"), look.color, look.theme];
   };
-  const helps = 'Give it as "ground" to have it under the words.';
+  const helps = 'Give it as "ground" to have the page in it.';
   assert.deepEqual(await given("#1c1c1c", { theme: "dark" }), [
     [`The color #1c1c1c can hardly be told from the ground #111111, so no slide has it. ${helps}`], null, "dark",
   ]);
@@ -150,6 +150,15 @@ test("a color by hand that is on no slide is told with what helps, unless it is 
     [`No slide has the color #ff7a1c, as these words stand on one field. ${helps}`], "#ff7a1c", "light",
   ]);
   assert.deepEqual(await given("#ff7a1c"), [[], "#ff7a1c", "light"]);
+  // With a theme it is not of, a ground becomes the color of the words, so the advice is to leave that out.
+  assert.deepEqual((await given("#fff4e0", { outline: "# quote:\n> Water finds a way\n", theme: "dark" }))[0], [
+    'No slide has the color #fff4e0, as these words stand on one field. Give it as "ground", without "theme", to have the page in it.',
+  ]);
+  // Two fields, and neither is it, as the small sign cannot be read there. It was said to be one.
+  const signed = { outline: "# text: Water finds a way\nand takes it", sign: "@hopla", ink: "#3a3a3a" };
+  assert.deepEqual((await given("#8a7f78", signed))[0], [
+    `No slide has the color #8a7f78, as the small words or the picture on these slides could not be seen on it. ${helps}`,
+  ]);
   // A brand's own color was not asked for, so nothing is told of it.
   const own = await slidesDrawn(jobOf("# quote:\n> Water finds a way\n", { logo: null, brand: { name: "" } }));
   assert.deepEqual([said(own, "brand"), own.look.color], [[], "#ff4a1c"]);

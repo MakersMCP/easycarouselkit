@@ -38,6 +38,39 @@ test("a picture is found by its name in the places given, the first that has it,
   ]);
 });
 
+test("a picture that was given and is on no slide is told by its name, with how a slide gets it; what else lies in a folder is not", () => {
+  const place = folder({ "a.png": PIC, "b.png": PIC, "c d.png": PIC, "\u202egnp.png": PIC });
+  const said = (names, first, options) => {
+    const got = find(names, first, options);
+    assert.deepEqual(got.faults, []);
+    return got.notes.map((one) => [one.about, one.words]);
+  };
+  const file = (name) => path.join(place, name);
+  const B = [["picture", "b.png was given and is on no slide, as the outline does not name it; write ![what it shows](b.png) where it goes."]];
+  assert.deepEqual(said(["a.png"], [file("a.png"), file("b.png")]), B);
+  // With no picture in the outline at all, as when an earlier carousel is given another file.
+  assert.deepEqual(said([], file("b.png")), B);
+  assert.deepEqual(said([], [file("a.png"), file("b.png"), file("c d.png"), file("a.png")]), [
+    ["picture", "a.png, b.png and c d.png were given and are on no slide, as the outline does not name them; write ![what it shows](a.png) where it goes."],
+  ]);
+  const kept = folder({ "k.png": PIC });
+  const earlier = { pictures: [{ named: "k.png", file: path.join(kept, "k.png") }] };
+  assert.deepEqual(said(["k.png"], file("b.png"), { earlier }).filter(([, words]) => /given/.test(words)), B);
+  // A folder says nothing of what it holds, and only where no slide has a picture that it was given.
+  assert.deepEqual(said(["a.png"], place), []);
+  assert.deepEqual(said([], place), [["picture", "Pictures were given, and the outline names none; write ![what it shows](file.png) where one goes."]]);
+  assert.deepEqual(said([], []), []);
+  // Six by name, and a name turns no line of the answer round.
+  const many = folder(Object.fromEntries(["1", "2", "3", "4", "5", "6", "7"].map((n) => [`${n}.png`, PIC])));
+  const [[, words]] = said([], ["1", "2", "3", "4", "5", "6", "7"].map((n) => path.join(many, `${n}.png`)));
+  assert.match(words, /^1\.png, .*6\.png and others were given and are on no slide/);
+  assert.doesNotMatch(words, /7\.png/);
+  assert.doesNotMatch(said([], file("\u202egnp.png"))[0][1], /\u202e/);
+  // Where names are missing, that is what is told.
+  const missing = find(["x.png"], [file("a.png"), file("b.png")]);
+  assert.match(words && missing.faults[0].words, /^x\.png is not in any of the 2 places given/);
+});
+
 test("the pictures of a comparison are found too, and one that fills any of its slides is marked so", () => {
   const place = folder({ "a.png": PIC, "b.png": PIC });
   const picture = (name, fill = false) => ({ line: 3, name, alt: "", fill });

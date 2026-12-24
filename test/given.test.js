@@ -322,3 +322,19 @@ test("the folder a given file was in is kept from the first look at it, and a pi
   forgetGiven();
   assert.equal(homeOf(file), null);
 });
+
+// Another program can hold a file, or its rights, for a moment.
+const unread = { skip: process.platform === "win32" || process.getuid() === 0 ? "no file can be made here that cannot be read" : false };
+
+test("a given file that cannot be read in the moment it is looked at again is not told as changed while the look at it is the same", unread, () => {
+  const { file } = place();
+  const now = Date.now() / 1000;
+  fs.utimesSync(file, now, now);
+  assert.equal(keepGiven(file), null);
+  fs.chmodSync(file, 0);
+  try {
+    assert.equal(changedGiven(), null);
+  } finally {
+    fs.chmodSync(file, 0o600);
+  }
+});

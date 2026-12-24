@@ -188,6 +188,22 @@ test("two names of one file are one file in source/, and the same picture twice 
   assert.deepEqual(one, two);
 });
 
+// A screenshot with round corners was taken for a drawing in lines, and its dark slide became a white one.
+test("of a see-through picture it is told how much of it is solid: most of a window with round corners, little of a drawing in lines", chrome, async () => {
+  const far = (x, y) => Math.hypot(Math.max(0, 14 - Math.min(x, 127 - x)), Math.max(0, 14 - Math.min(y, 127 - y)));
+  const window = (x, y) => (far(x, y) > 14 ? [0, 0, 0, 0] : [30, 30, 30, 255]);
+  const lines = (x, y) => (Math.abs(Math.hypot(x - 64, y - 64) - 50) < 4 ? [30, 30, 30, 255] : [0, 0, 0, 0]);
+  const svg = (inside) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">${inside}</svg>`;
+  const got = await prepare({
+    "window.png": png(128, 128, window), "lines.png": png(128, 128, lines), "photo.png": png(128, 128, [30, 30, 30, 255]),
+    "window.svg": svg('<rect width="128" height="128" rx="14"/>'), "lines.svg": svg('<circle cx="64" cy="64" r="50" fill="none" stroke="#111" stroke-width="8"/>'),
+  });
+  const told = Object.fromEntries([...got.pictures].map(([name, { clear, solid }]) => [name, [clear, solid > 0.9 ? "most" : solid < 0.3 ? "little" : solid]]));
+  assert.deepEqual(told, {
+    "window.png": [true, "most"], "lines.png": [true, "little"], "photo.png": [false, "most"], "window.svg": [true, "most"], "lines.svg": [true, "little"],
+  });
+});
+
 test("a picture of the earlier carousel is taken byte for byte with its own facts, and one that is not that file any more is refused", chrome, async () => {
   const first = await prepare(
     {

@@ -229,6 +229,11 @@ test("the summary names what was made, every word of every slide with its kind, 
     "Look at sheet.jpg before you hand the slides over.",
     'To change something, write the parameters {"carousel":"easycarouselkit-find-the-leak","outline":"<the whole outline, changed>"} to a new file and run easycarouselkit --params-once <that file>, which removes that file once it has read it.',
   ]);
+  // A call that came through stdin is told the values of the next one and no command.
+  assert.equal(
+    summary(made, { ...TOLD, piped: true }).split("\n").at(-1),
+    'To change something, make the same call with {"carousel":"easycarouselkit-find-the-leak","outline":"<the whole outline, changed>"}.',
+  );
   // From carousel.json as another program reads it as well.
   assert.equal(summary(JSON.parse(toJson(made)), TOLD), summary(made, TOLD));
 });

@@ -8,7 +8,7 @@ const path = require("node:path");
 const test = require("node:test");
 const { LIB } = require("./helpers");
 const { SCALE, turned, fieldsOf, unused, pale, apart, shows, logoOn } = require(path.join(LIB, "look"));
-const { contrast, isDark, mix, rgb } = require(path.join(LIB, "color"));
+const { contrast, isDark, wordsOn, mix, rgb } = require(path.join(LIB, "color"));
 const { BRANDS, brand, logo } = require("./look-helpers");
 
 const fieldsAndInks = (of) => {
@@ -47,6 +47,19 @@ test("the theme that was asked for turns ground and ink where the brand's own pa
   const blue = { ...BRANDS.none, ground: "#0d6efd", ink: "#ffffff" };
   assert.deepEqual([isDark("#0d6efd"), fields(blue, "dark")], [true, ["#0d6efd", "#ffffff", "#0d6efd"]]);
   assert.ok(isDark(fieldsOf(turned({ ...blue, theme: "dark" })).C));
+  // The page an ink by hand has turned already (brand.js) names the brand's own, on which its logo is known to be seen.
+  assert.equal(turned({ ...BRANDS.none, ground: "#111111", ink: "#eeeeee", home: "#ffffff", theme: "dark" }).home, "#ffffff");
+});
+
+// White had 4.48:1 on such a gray, which was the better of the two, and the small sign was refused by the kit's own check.
+test("a ground is a dark one where white can be read on it, and its own words can be read on every ground there is", () => {
+  assert.deepEqual(["#757575", "#777777", "#1877f2", "#0d6efd"].map(isDark), [true, false, false, true]);
+  assert.deepEqual(["#ffffff", "#111111", "#777777", "#1877f2", "#0d6efd"].map(wordsOn), ["#111111", "#ffffff", "#000000", "#000000", "#ffffff"]);
+  for (let v = 0; v < 256; v++) {
+    for (const ground of [mix("#000000", "#ffffff", v / 255), mix("#ff0000", "#00ffff", v / 255), mix("#0000ff", "#ffff00", v / 255)]) {
+      assert.ok(contrast(ground, wordsOn(ground)) >= 4.5, ground);
+    }
+  }
 });
 
 // "Make it dark" made the cover of a brand without a color a white one, as the ink stood in
@@ -109,6 +122,24 @@ test("a color that can hardly be told from the page is named as one that no slid
 // How far a color went, as the largest step of one of its three parts.
 const moved = (from, to) => Math.max(...rgb(from).map((v, i) => Math.abs(v - rgb(to)[i])));
 
+// With a color that carries no small words the sign took the ink's field unasked, and one call in 6,000 was refused for it.
+test("a sign stands on the first field that carries small words, else on the one where it is read best", () => {
+  const signed = (of) => {
+    const { signed: field, ink } = fieldsOf(turned({ ...BRANDS.none, ...of }));
+    return [field, contrast(field, ink(field)) >= 4.5];
+  };
+  assert.deepEqual(signed({}), ["#111111", true]);
+  assert.deepEqual(signed({ color: "#1a6b45" }), ["#1a6b45", true]);
+  assert.deepEqual(signed(BRANDS.mud), ["#3a3a3a", true]);
+  // Here neither the color nor the field beside it carries them, and the page does.
+  assert.deepEqual(signed({ ground: "#000000", ink: "#777777", color: "#1a6b45" }), ["#000000", true]);
+  for (const ground of ["#777777", "#7a7a7a", "#1877f2", "#8b5cf6", "#d9480f", "#2b8a3e"]) {
+    for (const color of [null, "#8a7f78", "#10b981", "#888888"]) {
+      assert.ok(signed({ ground, ink: wordsOn(ground), color })[1], `${color} on ${ground}`);
+    }
+  }
+});
+
 test("a color that nearly carries small words is moved until it does, by a few hundredths; one that is far from it stays", () => {
   const red = brand("Kettle", "#ffffff", "#252525", "#e23636");
   assert.equal(contrast("#e23636", "#ffffff").toFixed(2), "4.36");
@@ -155,6 +186,10 @@ test("a see-through picture of dark lines gets a field on which they are seen: a
   assert.equal(light.behind(fields(light), icon, true), "#ffffff");
   assert.equal(shows("#545454", "#2b2b2b", true), false);
   assert.equal(shows("#545454", "#2b2b2b", false), true);
+  // Lines in a middle gray have 1.7:1 there, though they are no dark ones; as a photo's side the same gray is seen.
+  assert.equal(shows("#545454", "#7b7b7b", true), false);
+  assert.equal(shows("#545454", "#7b7b7b", false), true);
+  assert.equal(shows("#111111", "#7b7b7b", true), true);
   // A photo of a blue on a green as dark is seen by its hue, and one of navy on black is not.
   assert.deepEqual([shows("#1a6b45", "#4b6a88"), shows("#111111", "#101a3a")], [true, false]);
 });

@@ -173,6 +173,29 @@ test("which logo stands where: in its own colors, else in the field's ink, else 
   assert.deepEqual(asked(list, { on: pale, sign: "@orchard" }), { ...small, faint: true, word: null });
 });
 
+// "Give it as ground" was the advice for a card in one color, and the card was then in a darker tone of it.
+test("a quote stands on a ground that was given by hand as it was given, and on a tone of a brand's own", () => {
+  const field = (more, who = "") => colors(`# quote:\n> Warm${who}`, { on: { ...BRANDS.none, ground: "#ff7a1c", ...more } });
+  assert.deepEqual([field({ asked: true }), field({ asked: true }, "\nIlse")], [["#ff7a1c"], ["#ff7a1c", "#111111"]]);
+  assert.deepEqual([field({}), field({}, "\nIlse")], [["#de6b1a"], ["#de6b1a", "#111111"]]);
+  // With a color there are two fields of the brand's for it, as on every page.
+  assert.deepEqual([field({ asked: true, color: "#1a6b45" }), field({ asked: true, color: "#1a6b45" }, "\nIlse")], [["#111111"], ["#111111", "#1a6b45"]]);
+});
+
+// On a dark page without a color the logo stood on the tone below the words, which took one of its colors away.
+test("a logo of several colors that the dark page shows and its tone does not has the page under it on cover and end", () => {
+  const two = (colors) => ({ ...BRANDS.none, name: "Sundry", logo: { files: [logo("sundry", colors, { ground: "#ffffff" })] } });
+  const coverOf = (on) => {
+    const { html, fields } = made("# cover: Bread\nEvery day", { on, theme: "dark" });
+    return [fields.map(({ color }) => color), /<img class="mark"/.test(html)];
+  };
+  assert.deepEqual(coverOf(two(["#2563eb", "#ffffff"])), [["#323232", "#111111"], true]);
+  // One that both show, one that neither shows and one of a single color, which can stand in ink, leave the page where it was.
+  for (const colors of [["#ff7a1c", "#ffffff"], ["#111111", "#2563eb"], ["#2563eb"]]) {
+    assert.deepEqual(coverOf(two(colors))[0], ["#111111", "#323232"], colors.join());
+  }
+});
+
 test("a picture stands where its shape puts it, on a field it does not run into", () => {
   const nameOf = ({ cls, strip }) => cls + (strip ? "+strip" : "");
   const plans = (name, more = "", options) => made(`# picture: Bread\nEvery day\n![x](${name})${more}`, options).plans.map(nameOf);
@@ -207,6 +230,12 @@ test("a drawing in dark lines keeps a dark slide where it is seen there, and is 
   assert.deepEqual(one("#2b2b2b"), [["#ffffff", "#323232"], ["icon.svg"]]);
   assert.deepEqual(one("#2b2b2b", "# picture:\n![x](icon.svg)"), [["#ffffff"], ["icon.svg"]]);
   assert.deepEqual(one("#2b2b2b", undefined, "hopla"), [[C, "#3b3230"], []]);
+  // A dark window with round corners is see-through too, and no drawing: the whole of it is seen on a dark field.
+  const window = (outline) => made(outline, { on: "none", theme: "dark", picture: () => drawing("#1e1e1e", { solid: 0.98 }) });
+  const alone = window("# picture: Bread\n![x](icon.svg)");
+  assert.deepEqual([alone.fields.map((field) => field.color), alone.onLight], [["#545454", "#323232"], []]);
+  const two = window("# compare: Bread\n## Then\n![x](a.png)\n## Now\n![x](b.png)");
+  assert.deepEqual([two.onLight, two.fields.every(({ color }) => isDark(color))], [[], true]);
   // On a page nobody asked to be dark a light field is nothing to tell.
   assert.deepEqual(made("# picture: Bread\n![x](icon.svg)", { on: "none", picture: () => drawing("#2b2b2b") }).onLight, []);
 });
@@ -223,6 +252,10 @@ test("in a comparison on a dark page a light field is taken for a see-through pi
   assert.deepEqual(pair(lines, white), [["#545454", "#ffffff", "#111111"], ["a.png"]]);
   assert.deepEqual(pair(white, lines), [["#545454", "#111111", "#ffffff"], ["b.png"]]);
   assert.deepEqual(pair(lines, lines), [["#111111", "#ffffff", "#dedede"], ["a.png", "b.png"]]);
+  // A window in near black beside the drawing: the drawing lay on the page at 1.0:1, and nobody was told.
+  const window = drawing("#0d1117", { clear: false });
+  assert.deepEqual(pair(lines, window), [["#111111", "#ffffff", "#545454"], ["a.png"]]);
+  assert.deepEqual(pair(window, lines), [["#111111", "#545454", "#ffffff"], ["b.png"]]);
   // Two photos that no order shows keep the dark fields of every slide.
   const gray = (...all) => ({ ...photo, sides: { top: all[0], right: all[1], bottom: all[2], left: all[0] } });
   const all = gray("#111111", "#323232", "#545454");

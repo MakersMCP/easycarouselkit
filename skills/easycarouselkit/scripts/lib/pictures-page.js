@@ -92,7 +92,9 @@ function edgeOf(canvas) {
   const inked = all.filter((pixel) => pixel[3] > 127);
   const mean = [0, 1, 2].map((k) => (inked.length ? inked.reduce((sum, pixel) => sum + pixel[k], 0) / inked.length : 255));
   const near = inked.filter((pixel) => mean.every((value, k) => Math.abs(pixel[k] - value) < 12));
-  return { edge: hexOf(mean), flat: near.length / all.length > 0.85, sides: sidesSeen(data) };
+  // The share of it that is solid: little of a drawing in lines, most of a window with round corners.
+  const solid = data.filter((value, at) => at % 4 === 3 && value > 200).length / (64 * 64);
+  return { edge: hexOf(mean), flat: near.length / all.length > 0.85, solid, sides: sidesSeen(data) };
 }
 
 // The mean color of each side of a picture seen as 64 by 64: of its outermost row, or,

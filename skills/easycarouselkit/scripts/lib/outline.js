@@ -129,6 +129,9 @@ function languageNote(lang, texts) {
 // ─── what the outline as a whole is refused for ───────────────────────────
 
 const NEW_SLIDE = 'A slide begins with "# " and its large line, or after a line "---"; "## " is one half of a comparison';
+// Said behind the last fault, where the one slide there is was begun with "# " and has no
+// halves: it can be meant as one card, and what is wrong with it has to be read first.
+const ANOTHER = 'a slide begins with "# " and its large line, or after a line "---"';
 const TWO = "take some out, or make two carousels of them";
 const NUMBERED =
   'number the slides themselves, as "Slide 1" or "1/7" does, and that would be drawn: take it out and write each slide\'s own ' +
@@ -139,7 +142,8 @@ function faultsOf(raws, { refused, open, labels }, found) {
   const say = (words, at) => faults.push(fault(words, at));
   if (!raws.length && !open.length) say('The outline has no words; begin each slide with "# " and its large line');
   if (raws.length > SLIDES) say(`The outline has ${count(raws.length, "slide")}, ${SLIDES} is the most; ${TWO}`);
-  if (raws.length === 1 && (labels.length || found.holds || found.begins)) say(`The whole text is one slide. ${NEW_SLIDE}`);
+  const card = raws.length === 1 && raws[0].hash && !raws[0].halves.length && !labels.length && !found.begins;
+  if (raws.length === 1 && (labels.length || found.holds || found.begins) && !card) say(`The whole text is one slide. ${NEW_SLIDE}`);
   else if (found.begins) say(NEW_SLIDE);
   if (labels.length) say(`${capital(some(labels, "line"))} ${NUMBERED}`);
   const names = new Set(found.pictures.map(({ name }) => name));
@@ -148,7 +152,10 @@ function faultsOf(raws, { refused, open, labels }, found) {
   for (const line of open) say(REFUSED.comment, { slide: raws.filter(({ n }) => n <= line).length || null, line });
   const numbers = new Map(raws.map((raw, i) => [raw, i + 1]));
   for (const { slide, what, line } of refused) say(REFUSED[what], { slide: numbers.get(slide), line });
-  for (const { words, slide, line, judged } of found.faults) say(words, { slide, line, kind: judged ? judged.kind : null });
+  const last = card && found.holds ? found.faults.reduce((one, next) => (one.line > next.line ? one : next)) : null;
+  for (const one of found.faults) say(
+    one === last ? `${one.words}; ${ANOTHER}` : one.words, { slide: one.slide, line: one.line, kind: one.judged ? one.judged.kind : null },
+  );
   return faults;
 }
 

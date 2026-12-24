@@ -87,10 +87,15 @@ function family(name, stand) {
 function partsOf(slide, brand, set, picture) {
   const { width: W, height: H } = set;
   const tall = set.shape === "9:16";
-  const { C, K, G, front, strip, said, saidAlone, lit, ink, carries, below, behind } = fieldsOf(brand);
+  const { C, K, G, front: page1, strip: strip1, said, saidAlone, lit, signed, ink, carries, below, behind } = fieldsOf(brand);
+  // A logo of many colors that the page shows and its tone does not keeps the page as its strip.
+  const files = brand.logo?.files || [];
+  const home = brand.logoFile ? null : brand.home || G;
+  const shown = (color) => files.some((file) => file.one) || logoOn(files, color, home).own;
+  const [front, strip] = page1 === G && files.length && !shown(strip1) && shown(G) ? [strip1, G] : [page1, strip1];
   // The field below the words where it is not the ground: where a sign has to stand, in
   // small letters, it has to carry them.
-  const S = set.sign && !carries(C) ? K : C;
+  const S = set.sign ? signed : C;
 
   // Heights in steps, counted from the foot of what is seen, or from the top.
   const seenHeight = H - (tall ? COVERED : 0);
@@ -147,9 +152,8 @@ function partsOf(slide, brand, set, picture) {
   // least height of one with letters in it.
   function mark(color, big) {
     const word = brand.name && !set.sign ? { name: brand.name, size: big || !carries(color) ? 64 : 40 } : null;
-    const files = brand.logo?.files || [];
     if (!files.length) return word ? `<div class="mark word" style="font-size:${word.size}px">${escaped(brand.name)}</div>` : "";
-    const { file, own, faint } = logoOn(files, color, brand.logoFile ? null : brand.home || G);
+    const { file, own, faint } = logoOn(files, color, home);
     const size = big ? { area: 11500, low: 44, high: 116, wide: 520 } : { area: 2900, low: 28, high: 60, wide: 420 };
     const asked = data("mark", { src: file.src, word, many: !file.one, faint, ...size, lowWide: 44 });
     return own ? `<img class="mark" src="${escaped(file.src)}" alt="" ${asked}>` : `<i class="mark mono" ${asked}></i>`;
@@ -344,6 +348,8 @@ function lookAt({ picture, G }, asked) {
   const { edge } = found;
   return { ...found, sides: found.sides || { top: edge, right: edge, bottom: edge, left: edge } };
 }
+// Whether a see-through picture is its lines alone, and not a window or a phone with round corners.
+const inLines = ({ clear, solid }) => clear && !(solid > 0.5);
 const imageHtml = ({ src }) => (src ? `<img src="${escaped(src)}" alt="">` : "");
 
 // One picture, never cut unless "fill" was written, always at an edge of the slide.
@@ -368,7 +374,7 @@ function picture(parts) {
   // See-through, or so small that it would blur: it stands on the seam at the start, as large
   // words do, on a field it stands out from on all sides. Alone, it has the sign on that field too.
   if (shown.clear || (2 * shown.width < W && shown.type !== "svg" && !fill)) {
-    const around = behind([G, K, words ? C : S], all, shown.clear);
+    const around = behind([G, K, words ? C : S], all, inLines(shown));
     if (lit?.includes(around)) parts.onLight.push(slide.picture.name);
     if (!words) return alone("whole little", around);
     const under = behind([S, K, G].filter((color) => color !== around), [around]);
@@ -439,9 +445,9 @@ function twoPictures(parts) {
   // The first order of fields in which no picture melts into its own. On a dark page a light field
   // is taken only for a see-through one that no dark field shows.
   const orders = [[S, G, K], [G, K, C], [K, G, C], [G, C, K], [S, K, G]];
-  if (lit) orders.push([K, lit[0], G], [K, G, lit[0]], [G, ...lit]);
+  if (lit) orders.push([K, lit[0], G], [K, G, lit[0]], [G, lit[0], K], [G, K, lit[0]], [G, lit[0], C], [G, C, lit[0]], [G, ...lit]);
   const met = ({ sides }) => (upright ? [sides.top, sides.left, sides.right] : [sides.top, sides.bottom, sides.left]);
-  const free = (color, one) => (one.clear || !lit?.includes(color)) && met(one).every((side) => shows(color, side, one.clear));
+  const free = (color, one) => (inLines(one) || !lit?.includes(color)) && met(one).every((side) => shows(color, side, inLines(one)));
   const [above, ...fields] = orders.find(([, first, second]) => free(first, both[0]) && free(second, both[1])) || orders[0];
   parts.onLight.push(...slide.halves.filter((_, at) => lit?.includes(fields[at])).map(({ picture: { name } }) => name));
 

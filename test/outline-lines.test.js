@@ -441,6 +441,26 @@ test("such lines in a text without a sign that begins a slide are told with how 
   ]);
 });
 
+test("a single slide begun with its sign is told what is wrong with it first, and then how more slides begin", () => {
+  const items = "\n- b".repeat(8);
+  const begins = 'a slide begins with "# " and its large line, or after a line "---"';
+  assert.equal(wrong(`# A${items}`), `slide 1 (list, line 9): 8 items, 7 is the most; go on with the rest on the next slide; ${begins}`);
+  assert.equal(
+    wrong("# A\nb\n\nc\n![x](beside.jpg)"),
+    `slide 1 (picture, line 4): 2 lines beside a picture, 1 is the most; put the others on a slide of their own; ${begins}`,
+  );
+  // Behind the last of several, and once.
+  const two = wrong("# a [x](y)\n- a\n- b\n![p](p.png)\nl\nm");
+  assert.equal(two.split(begins).length, 2, two);
+  assert.ok(two.endsWith(begins), two);
+  // Without the sign, or with "## " under it, it reads as a text that was meant to have more.
+  for (const text of ["a\nb\nc\nd\ne\nf", "# Why\na line\n## What went wrong\nb\n## What we did\nc"]) {
+    assert.match(wrong(text), /^The whole text is one slide\. A slide begins with "# "/, text);
+  }
+  // What is wrong with one of several slides stands alone.
+  assert.equal(wrong(`# A\n\n# B${items}`), "slide 2 (list, line 11): 8 items, 7 is the most; go on with the rest on the next slide");
+});
+
 test("words about slides are words, and so is a single line with its number", () => {
   const taken = (text) => assert.equal(wrong(text), "", text);
   for (const text of [

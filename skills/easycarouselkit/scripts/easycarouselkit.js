@@ -55,7 +55,8 @@ Options:
   --ground <color>    what the words stand on; one that is not of the --theme
                       given becomes the color of the words
   --ink <color>       the words; an ink that cannot be read on the ground is
-                      refused
+                      refused, or is the page itself where --theme asks for
+                      another page than the brand's
   --logo <file>       an SVG or PNG file, or none: the brand's name stands in
                       its place, and nothing where there is a sign
   --font <family>     one font for all words, by its name in --fonts or on
@@ -354,7 +355,7 @@ function writeAll(run, done) {
   return facts;
 }
 
-async function make(call, log) {
+async function make(call, log, piped) {
   const folder = require("./lib/folder");
   const { files, plan } = whereTo(call);
   const work = await readAll(call);
@@ -366,7 +367,7 @@ async function make(call, log) {
   try {
     const done = await drawAll(run, work, log);
     done.told = {
-      dir: run.given, next: call.out === null ? null : folder.nextFree(run.given), program: require("./lib/report").programOf(),
+      dir: run.given, next: call.out === null ? null : folder.nextFree(run.given), program: require("./lib/report").programOf(), piped,
     };
     const facts = writeAll(run, done);
     folder.finish(run);
@@ -444,7 +445,7 @@ async function main() {
   try {
     const untaken = diskRefusal(call);
     if (untaken) throw refusal(untaken);
-    process.stdout.write(`${await make(call, log)}\n`);
+    process.stdout.write(`${await make(call, log, Boolean(form) && form.value === "-")}\n`);
   } catch (err) {
     // Ctrl-C stops the whole process group, and Chrome can end before this process
     // hears its own signal: a run that failed after it began gives that signal a moment

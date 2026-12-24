@@ -335,8 +335,7 @@ lang: Give the language of the words as "lang", such as "en" or "de", so that sc
 lang "" dir "ltr" name "Half of my way is a path"
 @@ g08
 picture ¦ L:Before and after ¦ P:before.png|Before
-wrong: The whole text is one slide. A slide begins with "# " and its large line, or after a line "---"; "## " is one half of a comparison
-wrong: slide 1 (picture, line 3): 2 pictures, and a slide takes one; give each a slide of its own, or each of two a "## " with its words above it
+wrong: slide 1 (picture, line 3): 2 pictures, and a slide takes one; give each a slide of its own, or each of two a "## " with its words above it; a slide begins with "# " and its large line, or after a line "---"
 lang: Give the language of the words as "lang", such as "en" or "de", so that screen readers say them right.
 lang "" dir "ltr" name "Before and after"
 @@ g09

@@ -25,6 +25,10 @@ test("a call's values go over the earlier ones; a new brand leaves behind what w
     sign: "@acme", lang: "de", pdf: "none",
   };
   assert.deepEqual(merged(before, { shape: "4:5", sign: "none" }), { ...before, shape: "4:5", sign: "none" });
+  // A ground given now is a page of its own, so the light or dark asked for before goes, unless the call asks for it too.
+  assert.deepEqual(merged({ theme: "light", color: "#1a6b45" }, { ground: "#101010" }), { color: "#1a6b45", ground: "#101010" });
+  assert.deepEqual(merged({ theme: "light" }, { ground: "#101010", theme: "dark" }), { ground: "#101010", theme: "dark" });
+  assert.deepEqual(merged({ theme: "light", ground: "#ffffff" }, { ink: "#222222" }), { theme: "light", ground: "#ffffff", ink: "#222222" });
   assert.deepEqual(
     merged(before, {}, { brand: true }), { for: ["x"], shape: "1:1", theme: "dark", sign: "@acme", lang: "de", pdf: "none" },
   );

@@ -414,10 +414,13 @@ function missingColor(look, brand, done) {
   const { color, ground, colors } = brand;
   if (colors[0]?.role !== "given" || color === ground) return [];
   if (done.some(({ fields }) => fields.includes(look.fieldsOf(brand).C)) && !look.unused(brand)) return [];
+  const single = done.every(({ fields }) => new Set(fields).size < 2);
   const why = look.unused(brand)
     ? `The color ${color} can hardly be told from the ground ${ground}, so no slide has it`
-    : `No slide has the color ${color}, as these words stand on one field`;
-  return [note("brand", `${why}. Give it as "ground" to have it under the words.`)];
+    : `No slide has the color ${color}, as ${single ? "these words stand on one field" : "the small words or the picture on these slides could not be seen on it"}`;
+  // With a theme that is not the color's, a ground becomes the color of the words (brand.js).
+  const alone = brand.theme && (brand.theme === "dark") !== isDark(color) ? ", without \"theme\"," : "";
+  return [note("brand", `${why}. Give it as "ground"${alone} to have the page in it.`)];
 }
 
 // Words that a soft hyphen would help: those with a size of their own, and one that keeps all the

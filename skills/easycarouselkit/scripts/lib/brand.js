@@ -12,7 +12,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { leftBehind } = require("./call");
-const { parse, rgb, contrast, ratio, isDark, BLACK, WHITE, READS } = require("./color");
+const { parse, rgb, contrast, ratio, isDark, wordsOn, WHITE, READS } = require("./color");
 const { turned, unused, pale } = require("./look");
 const { named, readBytes, readText, readJson, sizeText } = require("./files");
 const { note, refusal } = require("./faults");
@@ -142,8 +142,6 @@ function chosen(colors, brand) {
   return strong.length ? strong.reduce((best, one) => (rank(one.role) < rank(best.role) ? one : best)).hex : null;
 }
 
-const better = (ground) => (isDark(ground) ? WHITE : BLACK);
-
 // The ground and the ink of the slides. An ink given by hand has to read on its
 // ground. Where the theme asked for is not that of the brand's page, it is one for the other page:
 // that is the brand's ink, or black or white, and the look has nothing left to turn. An ink that
@@ -154,8 +152,10 @@ function groundAndInk(given, json, yml, notes) {
   if ((json || yml.size) && !page && !given.ground) notes.push(note("brand", noGround(yml.size > 0)));
   if (given.ink) {
     const other = given.theme && !given.ground && (given.theme === "dark") !== isDark(ground);
-    const asked = other && [ymlColor(yml, "foreground"), better(ground)].find((one) => one && contrast(given.ink, one) >= READS);
-    if (asked) return { ground: asked, ink: given.ink };
+    const asked = other && [ymlColor(yml, "foreground"), wordsOn(ground)].find((one) => one && contrast(given.ink, one) >= READS);
+    // The brand's own page stays the one its logo is known to be seen on.
+    if (asked) return { ground: asked, ink: given.ink, home: ground };
+    if (other && contrast(given.ink, ground) >= READS) notes.push(note("brand", inkAsPage(given.ink, given.theme, ground)));
     const value = contrast(given.ink, ground);
     const on = given.ground ? "--ground" : page ? "the brand's ground" : "the white ground";
     if (value < READS) throw refusal(
@@ -166,7 +166,7 @@ function groundAndInk(given, json, yml, notes) {
   const ink = ymlColor(yml, "foreground");
   // The brand's ink was made for the brand's ground: on another, one by hand or the white
   // that is taken where nothing tells it, it gives way where it does not read there.
-  return { ground, ink: ink && ((page && !given.ground) || contrast(ink, ground) >= READS) ? ink : better(ground) };
+  return { ground, ink: ink && ((page && !given.ground) || contrast(ink, ground) >= READS) ? ink : wordsOn(ground) };
 }
 
 // What is said where a brand folder does not tell its page's ground. easybrandkit leaves
@@ -181,7 +181,16 @@ const noGround = (yml) =>
 // two colors change places.
 const turnedGround = (ground, theme, ink) =>
   `The ground ${ground} is ${isDark(ground) ? "dark" : "light"} and the theme is ${theme}, so that is the color of the words, `
-    + `and the page is ${ink}. Leave "theme" out to have the page in ${ground}.`;
+    + `and the page is ${ink}. Give the ground without "theme" to have the page in ${ground}.`;
+
+// The same of an ink by hand that is itself of the theme asked for.
+const inkAsPage = (ink, theme, words) =>
+  `The ink ${ink} cannot be read on a ${theme} page, so it is the color of the page itself, and the words are ${words}.`;
+
+// What is said where a ground given for a change is not of the theme its carousel was asked for
+// (call.js merged()).
+const themeGone = (theme, ground) =>
+  `The earlier carousel was asked to be ${theme}; the ground ${ground} given now takes the place of that.`;
 
 // ─── its logo ─────────────────────────────────────────────────────────────
 
@@ -557,7 +566,7 @@ function readBrand({ brand = null, fonts = null, logo = null, given = {}, earlie
       readText(path.join(dir, "_brand.yml"), TEXT_MOST, "a _brand.yml", { again: true }),
     );
   }
-  const { ground, ink } = groundAndInk(given, json, yml, notes);
+  const { ground, ink, home } = groundAndInk(given, json, yml, notes);
   const { colors, wrong } = colorsOf(json, yml);
   if (wrong) notes.push(
     note(
@@ -567,7 +576,10 @@ function readBrand({ brand = null, fonts = null, logo = null, given = {}, earlie
   );
   // A dark ground by hand is the wish for a dark page too (look.js).
   const theme = given.theme || (given.ground && isDark(given.ground) ? "dark" : null);
-  if (given.ground && theme && (theme === "dark") !== isDark(ground)) notes.push(note("brand", turnedGround(ground, theme, ink)));
+  const before = earlier && !given.theme && given.ground ? earlier.call.theme : null;
+  if (before && (before === "dark") !== isDark(given.ground)) notes.push(note("brand", themeGone(before, given.ground)));
+  const turns = given.ground && theme && (theme === "dark") !== isDark(ground);
+  if (turns) notes.push(note("brand", turnedGround(ground, theme, ink)));
   const color = given.color || chosen(colors, { ground, ink, theme });
 
   // A new brand leaves the old one's fonts behind.
@@ -590,6 +602,8 @@ function readBrand({ brand = null, fonts = null, logo = null, given = {}, earlie
     name: factOf(own(json, "name"), 100) || factOf(yml.get("meta.name"), 100),
     ground,
     ink,
+    ...(home ? { home } : {}),
+    ...(given.ground && !turns ? { asked: true } : {}),
     color,
     colors: given.color ? [{ hex: given.color, role: "given" }, ...colors.filter((one) => one.hex !== given.color)] : colors,
     theme,

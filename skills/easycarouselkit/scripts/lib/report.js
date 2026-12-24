@@ -174,6 +174,11 @@ const sized = ({ slides, width, height }) => `${count(slides.length, "slide")} o
 // The parameters for a change, and how they are given.
 const changeOf = ({ dir, next }) => paramsJson({ carousel: dir, outline: "<the whole outline, changed>", ...(next ? { out: next } : {}) });
 const runOf = ({ program }) => `${program} --params-once <that file>`;
+// A call that came through stdin was made by a program with a way of its own to make the
+// next one, so it is told no command.
+const again = (told) => (told.piped
+  ? `To change something, make the same call with ${changeOf(told)}.`
+  : `To change something, write the parameters ${changeOf(told)} to a new file and run ${runOf(told)}, which removes that file once it has read it.`);
 
 const partsOf = ({ words, pictures }) => [...words.map(oneLine), ...pictures.map((name) => `(picture: ${shown(name)})`)];
 
@@ -196,9 +201,7 @@ function summary(made, told) {
   lines.push('Another kind is written before the words, as in "# text: 31 litres".');
   lines.push(...rest.filter((one) => !gap(one)).map(({ words }) => words));
   lines.push(`Look at ${list(sheets.map(({ file }) => file))} before you hand ${slides.length === 1 ? "the slide" : "the slides"} over.`);
-  lines.push(
-    `To change something, write the parameters ${changeOf(told)} to a new file and run ${runOf(told)}, which removes that file once it has read it.`,
-  );
+  lines.push(again(told));
   // One line each, as whatever a name or a word holds is none of the list's own.
   return lines.map((line) => line.replace(/[\r\n\v\f\u0085\u2028\u2029]+/g, " ")).join("\n");
 }

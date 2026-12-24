@@ -108,10 +108,11 @@ function finder(place) {
 }
 
 // The places of a call: the folders names are looked for in, a file standing for its
-// own, and the files that were given themselves, in their order.
+// own, and the files that were given themselves, in their order, each with the name it
+// was given by.
 function openPlaces(places, faults) {
   const finders = [];
-  const files = [];
+  const files = new Map();
   const known = new Set();
   for (const place of places) {
     let stat;
@@ -121,7 +122,10 @@ function openPlaces(places, faults) {
       faults.push(fault(`There is no folder and no file ${named(place)} to take pictures from`));
       continue;
     }
-    if (!stat.isDirectory()) files.push(fs.realpathSync(place));
+    if (!stat.isDirectory()) {
+      const real = fs.realpathSync(place);
+      if (!files.has(real)) files.set(real, path.basename(place));
+    }
     const dir = stat.isDirectory() ? place : path.dirname(place);
     const real = fs.realpathSync(dir);
     if (known.has(real)) continue;
@@ -149,6 +153,19 @@ function picturesNamed(slides) {
   return [...all.values()];
 }
 
+// Pictures that were given and are on no slide: whoever gives one means it to be seen.
+// What else lies in a folder that was given is nobody's word, and is told only where no
+// slide names a picture at all.
+function unusedNote(names) {
+  if (!names.length) return note("picture", "Pictures were given, and the outline names none; write ![what it shows](file.png) where one goes.");
+  const said = names.slice(0, 6).map((name) => shown(cut(name, 60)));
+  const [is, it] = names.length === 1 ? ["was given and is", "it"] : ["were given and are", "them"];
+  return note(
+    "picture",
+    `${list(said)}${names.length > 6 ? " and others" : ""} ${is} on no slide, as the outline does not name ${it}; write ![what it shows](${said[0]}) where it goes.`,
+  );
+}
+
 // Finds the file of each picture and tells what it is (contract 10): in the places of
 // the call, then among an earlier carousel's by the name its outline gave them, then
 // in the folder the run started in. Files that were given under names no outline has,
@@ -162,8 +179,11 @@ function findPictures(slides, { places, earlier = null }) {
   // Judged also where no slide names a picture, so that a place that is not there never
   // passes in silence.
   const first = openPlaces(places.first, faults);
-  if (!wanted.length) return { faults, notes, files };
-  const last = places.last === null ? { finders: [], files: [] } : openPlaces([places.last], faults);
+  if (!wanted.length) {
+    if (places.first.length) notes.push(unusedNote([...first.files.values()]));
+    return { faults, notes, files };
+  }
+  const last = places.last === null ? { finders: [] } : openPlaces([places.last], faults);
   const old = new Map((earlier ? earlier.pictures : []).map((one) => [one.named, one]));
   // The first place that has it, by the name as written and then as decoded.
   const lookUp = (finders, name) => {
@@ -200,7 +220,7 @@ function findPictures(slides, { places, earlier = null }) {
   );
 
   const taken = new Set([...got.values()].map((one) => one.file));
-  const left = [...new Set(first.files)].filter((file) => !taken.has(file));
+  const left = [...first.files.keys()].filter((file) => !taken.has(file));
   if (gone.length && left.length === gone.length && !outside.length) {
     gone.forEach((one, at) => got.set(one.name, { file: left[at], kept: null }));
     notes.push(
@@ -209,7 +229,10 @@ function findPictures(slides, { places, earlier = null }) {
         `${left.length === 1 ? "The picture given has a name of its own, so it was taken for the one" : "The pictures given have names of their own, so they were taken in their order for those"} the outline names: ${list(gone.slice(0, 6).map((one, at) => `${shown(cut(path.basename(left[at]), 60))} for ${shown(cut(one.name, 60))}`))}${gone.length > 6 ? ", and so on" : ""}.`,
       ),
     );
-  } else for (const one of gone) faults.push(fault(`${shown(cut(one.name, 120))} is not ${whereNot(places)}`, one.at));
+  } else {
+    for (const one of gone) faults.push(fault(`${shown(cut(one.name, 120))} is not ${whereNot(places)}`, one.at));
+    if (left.length) notes.push(unusedNote(left.map((file) => first.files.get(file))));
+  }
 
   const kept = [];
   for (const { name, at, fill } of wanted) {
@@ -330,23 +353,23 @@ async function ready(browser, { named: name, file, type, fill, kept }, taken) {
       if (size.why) return { wrong: size.why };
       const seen = await ask("look", sidesOf(size));
       if (seen.refused) return { wrong: "is no picture Chrome can draw; export it as PNG" };
-      const { edge, flat, sides, clear } = seen;
+      const { edge, flat, solid, sides, clear } = seen;
       return {
         picture: {
           named: name, file: into(ending), type, mime, bytes, ...size, own: { sha256: kept ? kept.own.sha256 : sha256, ...size }, edge,
-          flat, sides, clear, moving: false,
+          flat, solid, sides, clear, moving: false,
         },
       };
     }
     if (kept) {
       const seen = await ask("look", null);
       if (seen.refused) return { wrong: CUT_OFF };
-      const { width, height, edge, flat, sides, clear } = seen;
+      const { width, height, edge, flat, solid, sides, clear } = seen;
       // A carousel.json that does not tell the sides of the person's own file: those of
       // the copy then, which are its own but for a larger one.
       const own = { sha256: kept.own.sha256, width: kept.own.width || width, height: kept.own.height || height };
       return {
-        picture: { named: name, file: into(ending), type, mime, bytes, width, height, own, edge, flat, sides, clear, moving: false },
+        picture: { named: name, file: into(ending), type, mime, bytes, width, height, own, edge, flat, solid, sides, clear, moving: false },
       };
     }
     const made = await ask("prepare", fill ? FILLS : SIDES);

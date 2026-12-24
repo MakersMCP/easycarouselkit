@@ -27,11 +27,18 @@ function contrast(a, b) {
   return (light + 0.05) / (dark + 0.05);
 }
 
+// The least contrast of words that are not large.
+const READS = 4.5;
+
 // The black and the white the slides have where a brand has none, and whether a ground is a dark
-// one: white reads better on it than that black.
+// one: white can be read on it.
 const BLACK = "#111111";
 const WHITE = "#ffffff";
-const isDark = (color) => contrast(WHITE, color) > contrast(BLACK, color);
+const isDark = (color) => contrast(WHITE, color) >= READS;
+
+// The words of a ground where nothing else says them. On a few in the middle, as the blue of a
+// well-known network, neither that black nor white can be read when small, and a pure black can.
+const wordsOn = (ground) => (isDark(ground) ? WHITE : contrast(BLACK, ground) >= READS ? BLACK : "#000000");
 
 // `share` of `b` laid over `a`, 0 to 1, in sRGB as CSS lays one over another.
 const mix = (a, b, share) => hex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) * share));
@@ -40,7 +47,4 @@ const mix = (a, b, share) => hex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) * shar
 // pair is refused at the very number that is asked for.
 const ratio = (value) => `${Math.floor(value * 10 + 1e-9) / 10}:1`;
 
-// The least contrast of words that are not large.
-const READS = 4.5;
-
-module.exports = { parse, rgb, hex, luminance, contrast, mix, ratio, isDark, BLACK, WHITE, READS };
+module.exports = { parse, rgb, hex, luminance, contrast, mix, ratio, isDark, wordsOn, BLACK, WHITE, READS };

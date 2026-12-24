@@ -105,7 +105,7 @@ Never edit the PNGs. Edit your outline file, or write a new one, and give the ea
 {"carousel": "easycarouselkit-find-the-leak-before-it-finds-your-floor", "outline": "leak.md"}
 ```
 
-- The brand, the fonts, the pictures and every option of that run stay; what you give now goes over them. It writes a folder of its own, as `...-2`, and says which slides are new or changed, so only those need a look.
+- The brand, the fonts, the pictures and every option of that run stay; what you give now goes over them, and a new `ground` also over an earlier `theme`. It writes a folder of its own, as `...-2`, and says which slides are new or changed, so only those need a look.
 - `{"carousel": "<folder>", "for": "tiktok"}` makes the upright version of the same words, `{"carousel": "<folder>", "theme": "dark"}` the dark one.
 - A new `brand` takes the place of the old one with its fonts and logo, and the colors given by hand go too.
 - To replace a picture, give the folder with the new file, under the name the outline has, as `pictures`.
@@ -129,8 +129,8 @@ Nothing is written when a run is refused. One answer names all faults of form, e
 - "is not on this computer": the brand's font is not here, and the slides have another one. Make a folder with easyfontkit and give it as `fonts`; say so where that cannot be done.
 - "is so long that it has a line and a size of its own", "so long that the large words there are small": write `&shy;` into the word where it may be broken.
 - "can hardly be seen on", "not all of its colors can be seen": the logo's own colors are too near the color it stands on. Ask the user for a file of the logo made for such a ground, or give another `ground` or `theme`. More room does not help.
-- "can hardly be told from the ground", "No slide has the color": the `color` given is on no slide. Where the user wants it under the words, give it as `ground`; else tell them.
-- "so that is the color of the words": the `ground` given is a light one and the `theme` is dark, or the other way about. Leave out the one the user did not ask for.
+- "can hardly be told from the ground", "No slide has the color": the `color` given is on no slide. Where the user wants the page in it, do what the message says; else tell them.
+- "so that is the color of the words", "so it is the color of the page itself": the `ground` or the `ink` given is not one for the `theme` given. Leave out the one the user did not ask for.
 - "Too dark to be seen on a dark field": a drawing in dark lines has a light field in a dark carousel. Ask the user for one in light lines, or with a ground of its own, or leave it so.
 - "it is so wide that it would be too small there to be read": the logo stands on a cover and an end alone. Ask the user for a logo that is less wide, as the sign without the name beside it, and give it as `logo`; or leave it so. A slide "without the logo", or "without the brand's name", because the words need its place is no fault; with fewer words it has the room.
 - "did not come out right": a fault of the kit or of a font, not of the words. Tell the user what it says; another `font` or another `shape` may do.
