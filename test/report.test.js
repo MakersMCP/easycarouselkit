@@ -395,7 +395,7 @@ test("words of the slides start no Markdown of their own in CAROUSEL.md", () => 
 test("the program of a call for a change is the one this copy was started by", () => {
   const { NPX, quote } = lib("suggest");
   const at = (script, options) => programOf(script, { pathTo: () => "", env: {}, ...options });
-  assert.equal(NPX, "npx easycarouselkit@0.1.0");
+  assert.equal(NPX, `npx easycarouselkit@${require("../package.json").version}`);
   assert.equal(at(""), NPX);
   assert.equal(at("/home/a/.npm/_npx/1/node_modules/.bin/easycarouselkit"), NPX);
   assert.equal(at("/srv/node_modules/easycarouselkit/skills/easycarouselkit/scripts/easycarouselkit.js"), NPX);
