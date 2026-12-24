@@ -28,7 +28,7 @@
 //               words alone, before a slide is refused
 
 const { note } = require("./faults");
-const { EDGE, fieldsOf, apart, logoOn } = require("./look");
+const { fieldsOf, shows, logoOn } = require("./look");
 
 const STEP = 90; //      seams are counted in it: a slide is 12 wide, and 15 high at 4:5
 const COVERED = 422; //  what TikTok lays over the foot of a 9:16 slide
@@ -87,7 +87,7 @@ function family(name, stand) {
 function partsOf(slide, brand, set, picture) {
   const { width: W, height: H } = set;
   const tall = set.shape === "9:16";
-  const { C, K, G, ink, carries, below, behind } = fieldsOf(brand);
+  const { C, K, G, front, strip, said, saidAlone, lit, ink, carries, below, behind } = fieldsOf(brand);
   // The field below the words where it is not the ground: where a sign has to stand, in
   // small letters, it has to carry them.
   const S = set.sign && !carries(C) ? K : C;
@@ -196,7 +196,7 @@ function partsOf(slide, brand, set, picture) {
   const whole = (color, html) => page([{ cls: "one", seams: [H] }], field("up", color, html));
 
   return {
-    slide, brand, set, picture, W, H, seenHeight, up, down, C, K, G, S, ink, carries, below, behind,
+    slide, brand, set, picture, W, H, seenHeight, up, down, C, K, G, S, front, strip, said, saidAlone, lit, ink, carries, below, behind,
     field, large, small, list, mark, row, foot, page, whole, ...wordsOf(slide),
   };
 }
@@ -211,31 +211,32 @@ function wordsOf({ kind, large, lines }) {
 
 // ─── the eight kinds ──────────────────────────────────────────────────────
 
-// The large line on the brand's color. Its lines are a strip beside the large logo, or above a
-// very wide one; with a sign, which needs the strip's row, they stand above both. Its size counts
-// 1.15 times, as this is the slide that is seen small in a feed.
-function cover({ C, G, words, lines, small, large, foot, field, page, whole, up }) {
-  const base = foot(G, small(G, lines, { max: 57, lines: 3, gap: [0.8, 1.1] }), true);
-  const title = (max) => large(C, words, { max, whole: 421, lines: 7, pull: 1.15 }, "large", "h1");
-  if (!base) return whole(C, title(421));
+// The large line on the brand's color, or on the page itself where that was asked to be dark and
+// there is no color. Its lines are a strip beside the large logo, or above a very wide one; with a
+// sign, which needs the strip's row, they stand above both. Its size counts 1.15 times, as this is
+// the slide that is seen small in a feed.
+function cover({ front, strip, words, lines, small, large, foot, field, page, whole, up }) {
+  const base = foot(strip, small(strip, lines, { max: 57, lines: 3, gap: [0.8, 1.1] }), true);
+  const title = (max) => large(front, words, { max, whole: 421, lines: 7, pull: 1.15 }, "large", "h1");
+  if (!base) return whole(front, title(421));
   const heights = base.strip ? { seams: up(3, 4), under: up(4, 3, 5) } : { seams: up(5, 4.5, 4, 5.5) };
-  return page([{ cls: "", ...heights }], field("up", C, title(333)) + base.html);
+  return page([{ cls: "", ...heights }], field("up", front, title(333)) + base.html);
 }
 
-// The large line on the brand's color. An address is what the last slide is for: it is the
-// largest of the lines, and one beside it never larger.
-function end({ C, G, words, lines, brief, small, large, foot, row, field, page, whole, up }) {
+// The large line on the same field as a cover's. An address is what the last slide is for: it is
+// the largest of the lines, and one beside it never larger.
+function end({ front, strip, words, lines, brief, small, large, foot, row, field, page, whole, up }) {
   const isAddress = (part) => /^\S*[./@]\S*$/.test(part.text);
-  const address = (part) => small(G, [part], { max: 91, lines: 2 }, "address");
-  const beside = (part) => small(G, [part], { max: 51, lines: 3, weight: 0.6, under: ["address", 1] });
+  const address = (part) => small(strip, [part], { max: 91, lines: 2 }, "address");
+  const beside = (part) => small(strip, [part], { max: 51, lines: 3, weight: 0.6, under: ["address", 1] });
   const mixed = new Set(lines.map(isAddress)).size > 1;
   const below = mixed
     ? lines.map((part) => (isAddress(part) ? address(part) : beside(part))).join("")
-    : small(G, lines, { max: lines.length > 1 ? 72 : 91, lines: 2 });
-  const base = below ? { html: field("low", G, below + row(G, true)) } : foot(G, "", true);
-  const title = (max) => large(C, words, { max, whole: 421, lines: 7, pull: 1.15 }, "large", "h1");
-  if (!base) return whole(C, title(421));
-  return page([{ cls: "", seams: below ? up(6, 5, 7) : up(3) }], field("up", C, title(below && !brief ? 263 : 333)) + base.html);
+    : small(strip, lines, { max: lines.length > 1 ? 72 : 91, lines: 2 });
+  const base = below ? { html: field("low", strip, below + row(strip, true)) } : foot(strip, "", true);
+  const title = (max) => large(front, words, { max, whole: 421, lines: 7, pull: 1.15 }, "large", "h1");
+  if (!base) return whole(front, title(421));
+  return page([{ cls: "", seams: below ? up(6, 5, 7) : up(3) }], field("up", front, title(below && !brief ? 263 : 333)) + base.html);
 }
 
 // The large line on the ground, its lines on the brand's color.
@@ -296,16 +297,16 @@ function list(parts) {
 }
 
 // The figure in the color of the field below, so that it can grow out of it and be one shape
-// with what explains it (on a page asked to be dark it may only stand on that field). Without a
-// figure the whole large line stands in its place, and one short line counts as what the figure
-// counts.
-function number({ slide, C, below: fieldBelow, words, lines, large, small, row, field, page, up }) {
+// with what explains it. Where that field has another color (look.js) it keeps its distance, as its
+// round signs would be cut off flat. Without a figure the whole large line stands in its place, and
+// one short line counts as what the figure counts.
+function number({ slide, C, ink, below: fieldBelow, words, lines, large, small, row, field, page, up }) {
   const below = fieldBelow(C);
   const figure = slide.figure || words;
   const spoken = !slide.figure && /\s/.test(figure.text);
   const short = !slide.unit && lines.length === 1 && letters(lines[0]) <= 14;
   const [unit, rest] = short ? [lines[0], []] : [slide.unit, lines];
-  const asked = { max: spoken ? 421 : 760, min: spoken ? 64 : 115, lines: spoken ? 4 : 1, grows: !/\p{L}/u.test(figure.text) };
+  const asked = { max: spoken ? 421 : 760, min: spoken ? 64 : 115, lines: spoken ? 4 : 1, grows: ink(C) === below && !/\p{L}/u.test(figure.text) };
   const before = large(C, slide.before, { max: 130, min: 57, lines: 1, weight: 0.3 }, "before", "div");
   return page(
     [{ cls: "", seams: up(6, 7, 8, 9, 10) }],
@@ -315,8 +316,9 @@ function number({ slide, C, below: fieldBelow, words, lines, large, small, row, 
   );
 }
 
-// The words that were said on the ink, who said them on the brand's color.
-function quote({ slide, C, K, G, carries, words, lines, large, small, foot, field, page, whole, up }) {
+// The words that were said on the ink, or on a page that was asked to be dark, and who said them on
+// the brand's color.
+function quote({ slide, C, G, said: under, saidAlone, carries, words, lines, large, small, foot, field, page, whole, up }) {
   const color = carries(C) ? C : G;
   const who = [...slide.who, ...lines];
   const base = foot(color, small(color, who.map((part, at) => (at ? part : named(part))), { max: 51, lines: 3, gap: [0.7, 0.9] }, "who"));
@@ -324,11 +326,12 @@ function quote({ slide, C, K, G, carries, words, lines, large, small, foot, fiel
     text: slide.quote.map((part) => part.text).join("\n"),
     runs: slide.quote.flatMap((part, at) => (at ? [{ break: true }, ...part.runs] : part.runs)),
   };
-  const all = large(K, words || slide.above, { max: 72, min: 45, lines: 2, weight: 0.3 }, words ? "large" : "above") +
-    large(K, said, { max: letters(said) <= BRIEF ? 333 : 115, lines: 10 }, "quote", "blockquote");
-  if (!base) return whole(K, all);
+  const ground = base ? under : saidAlone;
+  const all = large(ground, words || slide.above, { max: 72, min: 45, lines: 2, weight: 0.3 }, words ? "large" : "above") +
+    large(ground, said, { max: letters(said) <= BRIEF ? 333 : 115, lines: 10 }, "quote", "blockquote");
+  if (!base) return whole(ground, all);
   const seams = !who.length ? up(2) : base.strip ? up(3, 4) : up(4, 3.5, 4.5);
-  return page([{ cls: "", seams }], field("up", K, all) + base.html);
+  return page([{ cls: "", seams }], field("up", ground, all) + base.html);
 }
 
 // ─── pictures ─────────────────────────────────────────────────────────────
@@ -345,7 +348,7 @@ const imageHtml = ({ src }) => (src ? `<img src="${escaped(src)}" alt="">` : "")
 
 // One picture, never cut unless "fill" was written, always at an edge of the slide.
 function picture(parts) {
-  const { slide, set, W, H, seenHeight, C, K, G, S, ink, behind, words, lines, brief } = parts;
+  const { slide, set, W, H, seenHeight, C, K, G, S, lit, ink, behind, words, lines, brief } = parts;
   const { large, small, mark, row, field, page, up, down } = parts;
   const shown = lookAt(parts, slide.picture);
   const { fill } = slide.picture;
@@ -353,17 +356,20 @@ function picture(parts) {
   const all = [top, right, bottom, left];
   const order = [S, K, G];
   const signed = Boolean(set.sign);
-  // --most-wide and --most-high: a small one is drawn at most at twice its own size.
+  // --most-wide and --most-high: a small one is drawn at most at twice its own size, but an .svg,
+  // which has no pixels, as large as there is room: an icon of 24 by 24 was a speck.
+  const [mostWide, mostHigh] = shown.type === "svg" ? [W, H] : [2 * shown.width, 2 * shown.height];
   const box = (cls, color, more = "") =>
-    `<div class="frame ${cls}" style="--field:${color};--ink:${ink(color)};--most-wide:${2 * shown.width}px;`
-      + `--most-high:${2 * shown.height}px">${imageHtml(shown)}${more}</div>`;
+    `<div class="frame ${cls}" style="--field:${color};--ink:${ink(color)};--most-wide:${mostWide}px;`
+      + `--most-high:${mostHigh}px">${imageHtml(shown)}${more}</div>`;
   const below = (color, max) => large(color, words, { max, lines: 5 }) + small(color, lines, { max: 57 }) + row(color);
   const alone = (cls, color) => page([{ cls: "one", seams: [H], strip: signed }], box(cls, color), { strip: signed && color });
 
   // See-through, or so small that it would blur: it stands on the seam at the start, as large
-  // words do, on a field it stands apart from on all sides.
+  // words do, on a field it stands out from on all sides. Alone, it has the sign on that field too.
   if (shown.clear || (2 * shown.width < W && shown.type !== "svg" && !fill)) {
-    const around = behind([G, K, C], all);
+    const around = behind([G, K, words ? C : S], all, shown.clear);
+    if (lit?.includes(around)) parts.onLight.push(slide.picture.name);
     if (!words) return alone("whole little", around);
     const under = behind([S, K, G].filter((color) => color !== around), [around]);
     const plan = { cls: "over", seams: up(5, 4.5, 4, 5.5, 6, 6.5, 7) };
@@ -426,15 +432,18 @@ function twoTexts({ slide, set, G, S, seenHeight, words, large, small, list: ite
 // Three fields, the title above. Upright pictures stand side by side, others one below the
 // other beside their words.
 function twoPictures(parts) {
-  const { slide, set, C, K, G, S, words, large, small, field, page, down } = parts;
+  const { slide, set, C, K, G, S, lit, words, large, small, field, page, down } = parts;
   const both = slide.halves.map((half) => lookAt(parts, half.picture));
   const upright = both.every((one) => one.width < one.height);
   const signed = Boolean(set.sign);
-  // The first order of fields in which no picture melts into its own.
+  // The first order of fields in which no picture melts into its own. On a dark page a light field
+  // is taken only for a see-through one that no dark field shows.
   const orders = [[S, G, K], [G, K, C], [K, G, C], [G, C, K], [S, K, G]];
+  if (lit) orders.push([K, lit[0], G], [K, G, lit[0]], [G, ...lit]);
   const met = ({ sides }) => (upright ? [sides.top, sides.left, sides.right] : [sides.top, sides.bottom, sides.left]);
-  const free = (color, one) => met(one).every((side) => apart(color, side) > EDGE);
+  const free = (color, one) => (one.clear || !lit?.includes(color)) && met(one).every((side) => shows(color, side, one.clear));
   const [above, ...fields] = orders.find(([, first, second]) => free(first, both[0]) && free(second, both[1])) || orders[0];
+  parts.onLight.push(...slide.halves.filter((_, at) => lit?.includes(fields[at])).map(({ picture: { name } }) => name));
 
   const top = large(above, words, { max: 115, lines: 3, weight: 0.6 });
   function half(one, at) {
@@ -450,10 +459,12 @@ function twoPictures(parts) {
 
 const KINDS = { cover, text, list, number, quote, picture, compare, end };
 
+// A slide as HTML, with what there is to say about its words, the colors of its fields, and the
+// names of the pictures that stand on a light one of a page asked to be dark.
 function slide(one, brand, set, picture) {
-  const notes = [];
-  const html = KINDS[one.kind]({ ...partsOf(one, brand, set, picture), notes });
-  return { html, notes };
+  const [notes, onLight] = [[], []];
+  const html = KINDS[one.kind]({ ...partsOf(one, brand, set, picture), notes, onLight });
+  return { html, notes, onLight, fields: [...html.matchAll(/--field:(#\w{6})/g)].map(([, color]) => color) };
 }
 
 // ─── the style sheet ──────────────────────────────────────────────────────

@@ -90,6 +90,23 @@ test("a dark ground by hand asks for a dark page, as the theme does, and a theme
     [theme({ ground: "#101010" }), theme({ ground: "#ffeecc" }), theme({ ground: "#101010", theme: "light" }), theme({ theme: "dark" })],
     ["dark", null, "light", "dark"],
   );
+  // White reads better than black on this blue. With "dark" as well, the page was white and the words were blue.
+  const blue = read({ given: { ground: "#0d6efd", theme: "dark" } });
+  assert.deepEqual([theme({ ground: "#0d6efd" }), blue.ground, blue.ink, blue.notes], ["dark", "#0d6efd", "#ffffff", []]);
+});
+
+// A cream ground under "dark" came out as the color of the words, and nobody was told why.
+test("a ground by hand that is not of the theme asked for is the color of the words, and the answer says so", () => {
+  const told = (given, brand) => words(read({ given, brand }), "brand");
+  assert.deepEqual(told({ ground: "#fff4e0", theme: "dark" }), [
+    'The ground #fff4e0 is light and the theme is dark, so that is the color of the words, and the page is #111111. Leave "theme" out to have the page in #fff4e0.',
+  ]);
+  assert.deepEqual(told({ ground: "#101010", theme: "light" }, brandFolder()), [
+    'The ground #101010 is dark and the theme is light, so that is the color of the words, and the page is #ffffff. Leave "theme" out to have the page in #101010.',
+  ]);
+  for (const given of [{ ground: "#fff4e0", theme: "light" }, { ground: "#101010", theme: "dark" }, { ground: "#101010" }, { theme: "dark" }]) {
+    assert.deepEqual(told(given), [], JSON.stringify(given));
+  }
 });
 
 test("brand.json alone gives a white ground and says so, but where it tells the ground itself or the call does, and a surface is never taken for it", () => {
@@ -194,7 +211,7 @@ test("values that are no colors are left out and counted, and members of other k
 test("the color of the slides is the brand's first that is one, by where the page has it: no gray, no near black, not the page's own ground", () => {
   const color = (...colors) => read({ brand: brandFolder({ colors: colors.map(([hex, role]) => ({ hex, role })), logos: [] }) }).color;
   assert.equal(color(["#ffb000", "surface"], ["#cc0000", "logo"], ["#0050ff", "button"]), "#0050ff");
-  assert.equal(color(["#808080", "button"], ["#111013", "link"], ["#cfe5ec", "header"]), "#cfe5ec");
+  assert.equal(color(["#808080", "button"], ["#111013", "link"], ["#a9d3e0", "header"]), "#a9d3e0");
   assert.equal(color(["#ececec", "heading"], ["#101010", "footer"]), null);
   assert.equal(
     read(
@@ -205,6 +222,19 @@ test("the color of the slides is the brand's first that is one, by where the pag
     ).color,
     "#003399",
   );
+  // One as good as the page is none either, and nobody is told of it: this page is #f6f5f1.
+  const faint = [["#cfe5ec", "button"], ["#a31c4c", "logo"]];
+  assert.deepEqual([color(...faint), color(faint[0])], ["#a31c4c", null]);
+});
+
+// "Make it dark" kept the pale blue band behind a page's header as the brand's color, and the cover was a light one.
+test("on a page asked to be dark the band of a light page in a pale tint is no color of the brand's, but a button in it is, and a strong band", () => {
+  const color = (theme, ...colors) =>
+    read({ brand: brandFolder({ colors: colors.map(([hex, role]) => ({ hex, role })), logos: [] }), given: { theme } }).color;
+  const band = ["#a9e0f2", "surface"];
+  assert.deepEqual([color("light", band), color("dark", band)], ["#a9e0f2", null]);
+  assert.equal(color("dark", ["#a9e0f2", "header"], ["#a31c4c", "surface"]), "#a31c4c");
+  assert.equal(color("dark", ["#a9e0f2", "button"]), "#a9e0f2");
 });
 
 test("an ink by hand that does not read on its ground is a fault with the ratio and what to give, but not where the theme asked for turns that ground; a brand's own never is one", () => {
@@ -213,7 +243,15 @@ test("an ink by hand that does not read on its ground is a fault with the ratio 
     /^--ink #aaaaaa on the brand's ground #f6f5f1 reads at 2\.1:1, and words need 4\.5:1; give --ground too, or another ink$/,
   );
   refused({ given: { ink: "#ffff00" } }, /^--ink #ffff00 on the white ground #ffffff reads at 1:1/);
-  assert.equal(read({ given: { ink: "#ffff00", theme: "dark" } }).ink, "#ffff00");
+  const look = ({ ground, ink, notes }) => ({ ground, ink, notes });
+  // The ink is one for the page that was asked for, which is the brand's ink, or black: it was laid on the light page,
+  // and the two changed places.
+  assert.deepEqual(look(read({ given: { ink: "#ffff00", theme: "dark" } })), { ground: "#111111", ink: "#ffff00", notes: [] });
+  assert.deepEqual(look(read({ brand: brandFolder(), given: { ink: "#ffe08a", theme: "dark" } })), { ground: "#131312", ink: "#ffe08a", notes: [] });
+  const night = folder({ "_brand.yml": 'color:\n  foreground: "#ececec"\n  background: "#0a0a0a"\n' });
+  assert.deepEqual(look(read({ brand: night, given: { ink: "#4a1020", theme: "light" } })), { ground: "#ececec", ink: "#4a1020", notes: [] });
+  // One that reads on no dark page becomes that page.
+  assert.deepEqual(look(read({ given: { ink: "#1a2b4c", theme: "dark" } })), { ground: "#ffffff", ink: "#1a2b4c", notes: [] });
   refused({ given: { ink: "#ffff00", theme: "light" } }, /1:1/);
   assert.equal(read({ brand: folder({ "_brand.yml": 'color:\n  foreground: "#cccccc"\n  background: "#ffffff"\n' }) }).ink, "#cccccc");
 });
@@ -321,7 +359,7 @@ test("without a new brand the earlier carousel's is taken with its logo, and a n
     );
   };
   const call = {
-    for: ["x"], theme: "dark", color: "#c02020", ground: "#f0f0f0", ink: "#101010", logo: "none", font: "Inter", sign: "@acme",
+    for: ["x"], theme: "light", color: "#c02020", ground: "#f0f0f0", ink: "#101010", logo: "none", font: "Inter", sign: "@acme",
   };
   const gone = (names) => [`With the new brand, what was given for the earlier look went: ${names}. Give it again to keep it.`];
   assert.deepEqual(by(call), gone("color #c02020, ground #f0f0f0, ink #101010, logo none and font Inter"));

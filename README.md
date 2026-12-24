@@ -43,9 +43,9 @@ easycarouselkit-find-the-leak-before-it-finds-your-floor/
 ```
 
 - Eight kinds of slides, told by what stands under the large line: a cover, a statement, a list, a big number, a quote, a picture, a comparison of words or of two pictures, and an end.
-- A slide is divided by a straight edge, a comparison of pictures by more than one, into flat fields of the brand's color, its page and its ink; one with nothing but a large line or a picture may be a single field. Large words stand on that edge and small ones hang from it. No box, no shadow, no gradient and no page number is drawn.
+- A slide is divided by a straight edge, a comparison of pictures by more than one, into flat fields of the brand's color, its page and its ink, or a tone between these two; one with nothing but a large line or a picture may be a single field. Large words stand on that edge and small ones hang from it. No box, no shadow, no gradient and no page number is drawn.
 - The logo stands at the foot of each slide, on the first and the last one larger unless it is very wide. Where the words need its place, where it is too wide to be read that small or where its colors cannot be seen, it is left off, or the brand's name stands there, and the answer says on which slides.
-- 4:5 for the feeds, 1:1, or 9:16 for TikTok, where the words keep clear of the app's buttons. Light or dark, whichever the brand's page is, or the one you ask for: a dark one has no light field but one in the brand's own color.
+- 4:5 for the feeds, 1:1, or 9:16 for TikTok, where the words keep clear of the app's buttons. Light or dark, whichever the brand's page is, or the one you ask for: one you ask to be dark has no light field but one in the brand's own color, or under a see-through picture with dark lines.
 - With an [easybrandkit](https://github.com/MakersMCP/easybrandkit) folder the colors and the logo are the brand's, and with an [easyfontkit](https://github.com/MakersMCP/easyfontkit) folder the letters are. Without either the slides are black and white in the system's font.
 - Each finished slide is checked: every word of the outline is on it, once, whole and uncovered, none smaller than 40 px (the sign at its foot 33), each with a contrast of 4.5:1, or 3:1 in a line of 64 px or more. The lines of the PDF are compared with those of the pictures.
 - For each place you name, what it takes is checked too: how many slides, how large a file, which shape. `CAROUSEL.md` says how to post there.
@@ -140,9 +140,11 @@ npx easycarouselkit@latest --params - | --params-once <file> | --params <file>
                       whose PNG is too large for a place
   --shape <shape>     4:5, 1:1 or 9:16 (default: 4:5, and 9:16 for tiktok
                       alone)
-  --theme <name>      light or dark (default: as the brand's own page)
+  --theme <name>      light or dark (default: as the brand's own page, which
+                      keeps its light fields where it is dark)
   --color <color>     the brand's color, like #1a6b45 or 1a6b45
-  --ground <color>    what the words stand on
+  --ground <color>    what the words stand on; one that is not of the --theme
+                      given becomes the color of the words
   --ink <color>       the words; an ink that cannot be read on the ground is
                       refused
   --logo <file>       an SVG or PNG file, or none: the brand's name stands in

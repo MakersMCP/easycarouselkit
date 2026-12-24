@@ -27,6 +27,12 @@ function contrast(a, b) {
   return (light + 0.05) / (dark + 0.05);
 }
 
+// The black and the white the slides have where a brand has none, and whether a ground is a dark
+// one: white reads better on it than that black.
+const BLACK = "#111111";
+const WHITE = "#ffffff";
+const isDark = (color) => contrast(WHITE, color) > contrast(BLACK, color);
+
 // `share` of `b` laid over `a`, 0 to 1, in sRGB as CSS lays one over another.
 const mix = (a, b, share) => hex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) * share));
 
@@ -37,4 +43,4 @@ const ratio = (value) => `${Math.floor(value * 10 + 1e-9) / 10}:1`;
 // The least contrast of words that are not large.
 const READS = 4.5;
 
-module.exports = { parse, rgb, hex, luminance, contrast, mix, ratio, READS };
+module.exports = { parse, rgb, hex, luminance, contrast, mix, ratio, isDark, BLACK, WHITE, READS };

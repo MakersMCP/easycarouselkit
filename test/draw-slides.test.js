@@ -133,13 +133,38 @@ test("a picture is small only where it is drawn larger than it is, by the pixels
 });
 
 // A color by hand like the ground went without a word, and carousel.json named it all the same.
-test("a color that can hardly be told from the ground is on no slide, and the answer says so", chrome, async () => {
-  const outline = "# Water finds a way\n";
-  const none = await slidesDrawn(jobOf(outline, { logo: null, brand: { name: "", ground: "#ffffff", ink: "#111111", color: "#111111", theme: "dark" } }));
-  assert.deepEqual(said(none, "brand"), ["The color #111111 can hardly be told from the ground #111111, so no slide has it."]);
-  assert.deepEqual([none.look.color, none.look.theme], [null, "dark"]);
-  const own = await slidesDrawn(jobOf(outline));
+// And it said so of a color that was the ground itself, which every slide had; and nothing of one
+// for which the slides had no field.
+test("a color by hand that is on no slide is told with what helps, unless it is the page's own", chrome, async () => {
+  const given = async (color, { outline = "# Water finds a way\n", ...brand } = {}) => {
+    const own = { name: "", ground: "#ffffff", ink: "#111111", color, colors: [{ hex: color, role: "given" }], ...brand };
+    const { look, ...got } = await slidesDrawn(jobOf(outline, { logo: null, brand: own }));
+    return [said({ ...got }, "brand"), look.color, look.theme];
+  };
+  const helps = 'Give it as "ground" to have it under the words.';
+  assert.deepEqual(await given("#1c1c1c", { theme: "dark" }), [
+    [`The color #1c1c1c can hardly be told from the ground #111111, so no slide has it. ${helps}`], null, "dark",
+  ]);
+  assert.deepEqual(await given("#111111", { theme: "dark" }), [[], null, "dark"]);
+  assert.deepEqual(await given("#ff7a1c", { outline: "# quote:\n> Water finds a way\n" }), [
+    [`No slide has the color #ff7a1c, as these words stand on one field. ${helps}`], "#ff7a1c", "light",
+  ]);
+  assert.deepEqual(await given("#ff7a1c"), [[], "#ff7a1c", "light"]);
+  // A brand's own color was not asked for, so nothing is told of it.
+  const own = await slidesDrawn(jobOf("# quote:\n> Water finds a way\n", { logo: null, brand: { name: "" } }));
   assert.deepEqual([said(own, "brand"), own.look.color], [[], "#ff4a1c"]);
+});
+
+test("a drawing in dark lines that a dark carousel had to put on a light field is named once, with every slide", chrome, async () => {
+  const lines = (name) => [name, picture(name, 1200, 1200, { clear: true, color: [43, 43, 43, 255] })];
+  const outline = "# picture: Shut the door\n![x](door.png)\n\n# picture:\n![x](oven.png)\n\n# Come by\nhopla.example";
+  const brand = { name: "", ground: "#111111", ink: "#ffffff", color: null, theme: "dark" };
+  const got = await slidesDrawn(jobOf(outline, { logo: null, brand, pictures: [lines("door.png"), lines("oven.png")] }));
+  const helps = "With light lines, or a ground of its own, such a picture keeps its slide dark.";
+  assert.deepEqual(got.notes, [{
+    about: "picture", slide: 1, line: null,
+    words: `Too dark to be seen on a dark field, so on a light one: door.png (slide 1) and oven.png (slide 2). ${helps}`,
+  }]);
 });
 
 test("slides without the logo are named in one note", chrome, async () => {

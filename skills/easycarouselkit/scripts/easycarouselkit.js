@@ -49,9 +49,11 @@ Options:
                       whose PNG is too large for a place
   --shape <shape>     4:5, 1:1 or 9:16 (default: 4:5, and 9:16 for tiktok
                       alone)
-  --theme <name>      light or dark (default: as the brand's own page)
+  --theme <name>      light or dark (default: as the brand's own page, which
+                      keeps its light fields where it is dark)
   --color <color>     the brand's color, like #1a6b45 or 1a6b45
-  --ground <color>    what the words stand on
+  --ground <color>    what the words stand on; one that is not of the --theme
+                      given becomes the color of the words
   --ink <color>       the words; an ink that cannot be read on the ground is
                       refused
   --logo <file>       an SVG or PNG file, or none: the brand's name stands in

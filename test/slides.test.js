@@ -8,7 +8,7 @@ const path = require("node:path");
 const test = require("node:test");
 const { LIB } = require("./helpers");
 const { turned, fieldsOf } = require(path.join(LIB, "look"));
-const { luminance } = require(path.join(LIB, "color"));
+const { contrast, isDark } = require(path.join(LIB, "color"));
 const { slide, css } = require(path.join(LIB, "slides"));
 const { BRANDS, PICTURES, SHAPES, brand, logo, slidesOf } = require("./look-helpers");
 const { DECKS } = require("./look-decks");
@@ -19,13 +19,16 @@ const inHand = (name) => PICTURES[name] || null;
 function made(outline, { on = "hopla", shape = "4:5", sign = null, theme = null, picture = inHand, lang = "en" } = {}) {
   const own = typeof on === "string" ? BRANDS[on] : on;
   const [width, height] = SHAPES[shape];
-  const { html, notes } = slide(slidesOf(outline)[0], turned({ ...own, theme }), { shape, width, height, sign, lang, dir: "ltr" }, picture);
+  const { html, notes, onLight, fields: all } = slide(
+    slidesOf(outline)[0], turned({ ...own, theme }), { shape, width, height, sign, lang, dir: "ltr" }, picture,
+  );
   const plain = (text) => JSON.parse(text.replace(/&quot;/g, "\"").replace(/&lt;/g, "<").replace(/&amp;/g, "&"));
   const colored = html.matchAll(/<div class="(?:field|frame) ?([^"]*)" style="--field:(#\w{6});--ink:(#\w{6})/g);
   const fields = [...colored].map(([, cls, color, ink]) => ({ cls: cls.trim(), color, ink }));
   const bounds = [...html.matchAll(/data-fit="([^"]*)"/g)].map(([, text]) => plain(text));
   const plans = plain(/data-plans="([^"]*)"/.exec(html)[1]);
-  return { html, notes, fields, bounds, plans, of: (role) => bounds.find((one) => one.role === role) };
+  assert.deepEqual(all, fields.map(({ color }) => color));
+  return { html, notes, onLight, fields, bounds, plans, of: (role) => bounds.find((one) => one.role === role) };
 }
 const colors = (outline, options) => made(outline, options).fields.map(({ color }) => color);
 
@@ -51,13 +54,37 @@ test("a carousel that was asked to be dark has no light field on any slide, but 
     for (const [deck, { outline, lang }] of Object.entries(DECKS)) {
       for (const one of slidesOf(outline, lang)) {
         const { html } = slide(one, turned({ ...BRANDS[on], theme: "dark" }), { shape: "4:5", width: 1080, height: 1350, sign: null, lang, dir: "ltr" }, inHand);
-        const light = [...html.matchAll(/--field:(#\w{6})/g)].map(([, color]) => color).filter((color) => color !== own && luminance(color) >= 0.179);
+        const light = [...html.matchAll(/--field:(#\w{6})/g)].map(([, color]) => color).filter((color) => color !== own && !isDark(color));
         assert.deepEqual(light, [], `${on} ${deck} ${one.number} ${one.kind}`);
         slides++;
       }
     }
   }
   assert.ok(slides > 500, `${slides}`);
+});
+
+// "ground" was given as the page the slides stand on, and the cover, the end and a quote stood on a tone of it.
+test("on a dark page without a color the cover, the end and what was said stand on the page that was asked for, and a tone is below them", () => {
+  const on = { ...BRANDS.none, ground: "#0f2a43", ink: "#ffffff" };
+  const [page, tone] = ["#0f2a43", fieldsOf(turned({ ...on, theme: "dark" })).C];
+  const dark = (outline) => colors(outline, { on, theme: "dark" });
+  assert.deepEqual(dark("# cover: Bread\nEvery day"), [page, tone]);
+  assert.deepEqual(dark("# end: Come by\nhopla.example"), [page, tone]);
+  assert.deepEqual(dark("# quote:\n> Warm\nIlse"), [page, tone]);
+  assert.deepEqual(dark("# text: Bread\nEvery day"), [page, tone]);
+  for (const outline of ["# cover: Bread", "# end: Bread", "# quote:\n> Bread", "# text: Bread"]) assert.deepEqual(dark(outline), [page], outline);
+  // With a color the slides are as they were, but for a quote that is all there is.
+  const own = { on: { ...BRANDS.hopla, name: "", logo: null }, theme: "dark" };
+  assert.deepEqual([colors("# cover: Bread\nEvery day", own), colors("# quote:\n> Warm\nIlse", own)], [[C, K], ["#3b3230", C]]);
+  assert.deepEqual([colors("# quote:\n> Warm", own), colors("# quote:\n> Warm", { ...own, theme: "light" })], [[K], [K]]);
+});
+
+// Let down onto a field of another color, the round foot of a 3 or an 8 was cut off flat.
+test("a figure grows out of the field below only where it has that field's color", () => {
+  const grows = (options) => made("# number: 38 loaves\nbefore six", options).of("figure").grows;
+  assert.deepEqual([grows(), grows({ on: "makersmcp" }), grows({ on: "none" })], [true, true, true]);
+  assert.deepEqual([grows({ on: "none", theme: "dark" }), grows({ on: "hopla", theme: "dark" })], [false, true]);
+  assert.equal(grows({ on: { ...BRANDS.none, ink: "#475569", color: "#f97316" } }), false);
 });
 
 test("a field with nothing in it is not drawn, and the large words may be larger then", () => {
@@ -166,6 +193,59 @@ test("a picture stands where its shape puts it, on a field it does not run into"
   assert.deepEqual(colors("# picture: Bread\n![x](cut-out.png)", { picture: () => white })[0], K);
   assert.match(made("# picture: Bread\n![x](little.png)").html, /class="frame object" style="[^"]*--most-wide:600px;--most-high:480px"/);
   assert.deepEqual(plans("cut-out.png"), ["over"]);
+});
+
+const drawing = (color, more) => ({ ...PICTURES["cut-out.png"], edge: color, sides: { top: color, right: color, bottom: color, left: color }, ...more });
+
+test("a drawing in dark lines keeps a dark slide where it is seen there, and is named where it had to have a light one", () => {
+  const one = (color, outline = "# picture: Bread\n![x](icon.svg)", on = "none") => {
+    const { fields, onLight } = made(outline, { on, theme: "dark", picture: () => drawing(color) });
+    return [fields.map((field) => field.color), onLight];
+  };
+  assert.deepEqual(one("#ffffff"), [["#111111", "#323232"], []]);
+  assert.deepEqual(one("#000000"), [["#545454", "#323232"], []]);
+  assert.deepEqual(one("#2b2b2b"), [["#ffffff", "#323232"], ["icon.svg"]]);
+  assert.deepEqual(one("#2b2b2b", "# picture:\n![x](icon.svg)"), [["#ffffff"], ["icon.svg"]]);
+  assert.deepEqual(one("#2b2b2b", undefined, "hopla"), [[C, "#3b3230"], []]);
+  // On a page nobody asked to be dark a light field is nothing to tell.
+  assert.deepEqual(made("# picture: Bread\n![x](icon.svg)", { on: "none", picture: () => drawing("#2b2b2b") }).onLight, []);
+});
+
+test("in a comparison on a dark page a light field is taken for a see-through picture alone, and that one is named", () => {
+  const pair = (first, second) => {
+    const { fields, onLight } = made("# compare: Bread\n## Then\n![x](a.png)\n## Now\n![x](b.png)", {
+      on: "none", theme: "dark", picture: (name) => (name === "a.png" ? first : second),
+    });
+    return [fields.map(({ color }) => color), onLight];
+  };
+  const [photo, lines, white] = [drawing("#2b2b2b", { clear: false }), drawing("#2b2b2b"), drawing("#ffffff")];
+  assert.deepEqual(pair(white, white), [["#323232", "#111111", "#545454"], []]);
+  assert.deepEqual(pair(lines, white), [["#545454", "#ffffff", "#111111"], ["a.png"]]);
+  assert.deepEqual(pair(white, lines), [["#545454", "#111111", "#ffffff"], ["b.png"]]);
+  assert.deepEqual(pair(lines, lines), [["#111111", "#ffffff", "#dedede"], ["a.png", "b.png"]]);
+  // Two photos that no order shows keep the dark fields of every slide.
+  const gray = (...all) => ({ ...photo, sides: { top: all[0], right: all[1], bottom: all[2], left: all[0] } });
+  const all = gray("#111111", "#323232", "#545454");
+  assert.deepEqual(pair(all, all), [["#323232", "#111111", "#545454"], []]);
+});
+
+// The sign lay on the picture's field with the brand's color there, on which it could not be read.
+test("a picture alone has its sign on its own field, so that field is one that carries small words", () => {
+  const sides = { top: "#fafafa", right: "#3a3a3a", bottom: "#fafafa", left: "#3a3a3a" };
+  const fields = (sign) => made("# picture:\n![x](cut-out.png)", { on: "mud", sign, picture: () => drawing("#fafafa", { sides }) }).fields;
+  assert.deepEqual(fields(null).map(({ color }) => color), ["#8a7f78"]);
+  const signed = fields("@mudlark");
+  assert.equal(signed.length, 2);
+  for (const { color, ink } of signed) assert.ok(contrast(color, ink) >= 4.5, `${ink} on ${color}`);
+});
+
+// An icon of 24 by 24 was drawn 48 pixels large on a slide of 1080.
+test("a drawing in .svg is as large as its slide allows, whatever size its file names", () => {
+  const most = (type) => {
+    const { html } = made("# picture: Bread\n![x](icon)", { on: "none", picture: () => drawing("#111111", { type, width: 24, height: 24 }) });
+    return /--most-wide:(\d+)px;--most-high:(\d+)px/.exec(html).slice(1).map(Number);
+  };
+  assert.deepEqual([most("svg"), most("png")], [[1080, 1350], [48, 48]]);
 });
 
 test("a comparison of pictures takes the first three fields in which neither runs into its own", () => {

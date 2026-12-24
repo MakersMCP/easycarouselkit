@@ -168,6 +168,8 @@ function merged(before, now, { brand = false } = {}) {
     const value = now[name] === undefined ? old : now[name];
     if (value !== undefined) all[name] = value;
   }
+  // A ground given now is the page that is asked for now, whatever theme was asked for before.
+  if (now.ground !== undefined && now.theme === undefined) delete all.theme;
   if (all.ink && all.ground) readable(all.ink, all.ground);
   return all;
 }

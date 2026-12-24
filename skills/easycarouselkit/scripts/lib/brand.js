@@ -12,7 +12,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { leftBehind } = require("./call");
-const { parse, rgb, contrast, luminance, ratio, READS } = require("./color");
+const { parse, rgb, contrast, ratio, isDark, BLACK, WHITE, READS } = require("./color");
+const { turned, unused, pale } = require("./look");
 const { named, readBytes, readText, readJson, sizeText } = require("./files");
 const { note, refusal } = require("./faults");
 const { readFont } = require("./fontfile");
@@ -35,8 +36,6 @@ const LOGOS_MOST = 8;
 // All the font files of a carousel together. They go into source/ and into the page.
 const FONTS_MOST = 128 * 1048576;
 
-const WHITE = "#ffffff";
-const BLACK = "#111111";
 // The kit's own weights: those that Chrome draws a font of this computer with, and of
 // a font file what it has nearest to them.
 const TITLE = 700;
@@ -127,32 +126,39 @@ function ymlColor(yml, name) {
 }
 
 // The color the slides are made with: the first in the order of what a page shows it
-// on that is a color at all, no gray, near black or near white. The page's own ground
-// and ink are none, whatever their hue.
+// on that is a color at all, no gray, near black or near white, and not as good as the page the
+// slides stand on. The page's own ground and ink are none, whatever their hue. A band in a pale
+// tint is a ground of a light page, so on one that was asked to be dark it is none either.
 const ROLES = ["button", "link", "logo", "header", "heading", "footer", "surface"];
 const rank = (role) => (ROLES.includes(role) ? ROLES.indexOf(role) : ROLES.length);
-function chosen(colors, ground, ink) {
-  const strong = colors.filter(({ hex }) => {
+const BANDS = ["header", "footer", "surface"];
+function chosen(colors, brand) {
+  const { ground, ink } = turned(brand);
+  const strong = colors.filter(({ hex, role }) => {
     const values = rgb(hex);
-    return hex !== ground && hex !== ink && Math.max(...values) - Math.min(...values) >= 24;
+    const own = hex !== ground && hex !== ink && Math.max(...values) - Math.min(...values) >= 24;
+    return own && !unused({ color: hex, ground }) && !(brand.theme === "dark" && BANDS.includes(role) && pale(hex));
   });
   return strong.length ? strong.reduce((best, one) => (rank(one.role) < rank(best.role) ? one : best)).hex : null;
 }
 
-const better = (ground) => (contrast(BLACK, ground) >= contrast(WHITE, ground) ? BLACK : WHITE);
+const better = (ground) => (isDark(ground) ? WHITE : BLACK);
 
 // The ground and the ink of the slides. An ink given by hand has to read on its
-// ground, but where a theme is asked for that this ground is not: the look turns the
-// ground then.
+// ground. Where the theme asked for is not that of the brand's page, it is one for the other page:
+// that is the brand's ink, or black or white, and the look has nothing left to turn. An ink that
+// reads on neither becomes that page itself.
 function groundAndInk(given, json, yml, notes) {
   const page = parse(textOf(own(json, "background"))) || ymlColor(yml, "background");
   const ground = given.ground || page || WHITE;
   if ((json || yml.size) && !page && !given.ground) notes.push(note("brand", noGround(yml.size > 0)));
   if (given.ink) {
-    const turned = given.theme && !given.ground && (given.theme === "dark") !== luminance(ground) < 0.179;
+    const other = given.theme && !given.ground && (given.theme === "dark") !== isDark(ground);
+    const asked = other && [ymlColor(yml, "foreground"), better(ground)].find((one) => one && contrast(given.ink, one) >= READS);
+    if (asked) return { ground: asked, ink: given.ink };
     const value = contrast(given.ink, ground);
     const on = given.ground ? "--ground" : page ? "the brand's ground" : "the white ground";
-    if (value < READS && !turned) throw refusal(
+    if (value < READS) throw refusal(
       `--ink ${given.ink} on ${on} ${ground} reads at ${ratio(value)}, and words need ${READS}:1; give --ground too, or another ink`,
     );
     return { ground, ink: given.ink };
@@ -170,6 +176,12 @@ const noGround = (yml) =>
   yml
     ? "_brand.yml does not tell the ground of the brand's page, so it is taken for white. Where the page is another color, give that as ground."
     : "brand.json alone does not tell the ground of the brand's page, so it is taken for white. Give the folder with its _brand.yml, or the ground itself as ground.";
+
+// What is said where the ground by hand is not of the theme asked for: the theme counts, and the
+// two colors change places.
+const turnedGround = (ground, theme, ink) =>
+  `The ground ${ground} is ${isDark(ground) ? "dark" : "light"} and the theme is ${theme}, so that is the color of the words, `
+    + `and the page is ${ink}. Leave "theme" out to have the page in ${ground}.`;
 
 // ─── its logo ─────────────────────────────────────────────────────────────
 
@@ -553,7 +565,10 @@ function readBrand({ brand = null, fonts = null, logo = null, given = {}, earlie
       `${wrong === 1 ? "One value" : `${grouped(wrong)} values`} among the brand's colors ${wrong === 1 ? "is" : "are"} no color like #1a6b45, and the slides do without.`,
     ),
   );
-  const color = given.color || chosen(colors, ground, ink);
+  // A dark ground by hand is the wish for a dark page too (look.js).
+  const theme = given.theme || (given.ground && isDark(given.ground) ? "dark" : null);
+  if (given.ground && theme && (theme === "dark") !== isDark(ground)) notes.push(note("brand", turnedGround(ground, theme, ink)));
+  const color = given.color || chosen(colors, { ground, ink, theme });
 
   // A new brand leaves the old one's fonts behind.
   const old = brand === null && earlier ? earlier : null;
@@ -577,8 +592,7 @@ function readBrand({ brand = null, fonts = null, logo = null, given = {}, earlie
     ink,
     color,
     colors: given.color ? [{ hex: given.color, role: "given" }, ...colors.filter((one) => one.hex !== given.color)] : colors,
-    // A dark ground by hand is the wish for a dark page too (look.js).
-    theme: given.theme || (given.ground && luminance(given.ground) < 0.179 ? "dark" : null),
+    theme,
     fonts: set,
     logo: marks.length ? { files: marks } : null,
     logoFile: logo !== null && logo !== "none" ? marks[0].file : null,

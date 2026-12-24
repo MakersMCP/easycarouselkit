@@ -8,9 +8,9 @@
 //   C  the brand's color, or its ink where it has no color of its own
 //   G  its ground, the color of its pages
 //   K  its ink, or a mixture of ink and ground where the ink is taken or is like C
-// On a page that was asked to be dark a tone of G comes in the place of the ink.
+// On a page that was asked to be dark tones of G come in the place of the ink.
 
-const { rgb, luminance, contrast, mix, READS } = require("./color");
+const { rgb, luminance, contrast, mix, isDark, BLACK, WHITE, READS } = require("./color");
 
 // Every size of letters on a slide, in pixels, each about an eighth larger than the last.
 // One scale for all of them, as two sizes that are nearly alike look like a mistake.
@@ -23,13 +23,14 @@ const SEEN = 0.07; //  a brand's color nearer than this to its ground is no colo
 const EDGE = 0.12; //  a picture whose side is nearer than this to its field runs into it
 const ALIKE = 0.16; // a color and an ink nearer than this would make one field of two
 
-const DARK = 0.179; //   the luminance under which white reads better than black
 const NEARLY = 4.1; //   a color that has this contrast is moved until it has READS
 const TINT = 0.86; //    how much of the ground is in the field that stands in for a taken ink
 const DEEP = 0.72; //    and in the second tone of a dark page
 const LOGO_SEEN = 3; //  the contrast every part of a logo has on its field, WCAG's for signs
 const LOGO_PALE = 1.5; // what a part of a many-colored one given by hand has at the least
 const LOGO_GONE = 1.2; // under this nobody sees it, whatever ground its brand is said to have
+const LINES = 2.4; //    what a dark drawing needs on a dark field, for its thin lines to be seen
+const PALE = 0.85; //    the lightness from which a color of little chroma is a tint
 
 // A color in OKLab, in which equal distances look equally large (Björn Ottosson, 2020).
 function oklab(color) {
@@ -47,18 +48,36 @@ function oklab(color) {
   ];
 }
 
-// How far apart two colors look: 0 the same, 1 black and white.
-function apart(a, b) {
-  const [one, other] = [oklab(a), oklab(b)];
-  return Math.hypot(...one.map((v, i) => v - other[i]));
+// How far apart two colors look: 0 the same, 1 black and white. And how far by their hue alone.
+function between(a, b) {
+  const other = oklab(b);
+  return oklab(a).map((v, i) => v - other[i]);
+}
+const apart = (a, b) => Math.hypot(...between(a, b));
+const byHue = (a, b) => Math.hypot(...between(a, b).slice(1));
+
+// Whether two colors are seen as two. Near black that distance tells of more than an eye does,
+// so two dark ones have to differ in contrast or in hue as well.
+const bothDark = (a, b) => isDark(a) && isDark(b);
+const told = (a, b, far = SEEN) =>
+  apart(a, b) > far && (!bothDark(a, b) || contrast(a, b) >= LOGO_GONE || byHue(a, b) > SEEN);
+
+// Whether a picture's side stands out from a field. The lines of a see-through one are all there is
+// of it, so between two dark colors they need more.
+const shows = (field, side, clear) =>
+  (clear && bothDark(field, side) ? contrast(field, side) >= LINES : told(field, side, EDGE));
+
+// Whether a color is a pale tint, as the bands of a light page are.
+function pale(color) {
+  const [light, ...hue] = oklab(color);
+  return light > PALE && Math.hypot(...hue) < 0.08;
 }
 
 // The brand with its ground and its ink as the theme that was asked for has them: they
 // change places where the brand's own page is the other one. `home` stays the brand's own
 // ground, on which its logo is known to be seen.
 function turned(brand) {
-  const dark = luminance(brand.ground) < DARK;
-  const turn = Boolean(brand.theme) && (brand.theme === "dark") !== dark;
+  const turn = Boolean(brand.theme) && (brand.theme === "dark") !== isDark(brand.ground);
   return { ...brand, ...(turn ? { ground: brand.ink, ink: brand.ground } : {}), home: brand.ground };
 }
 
@@ -80,38 +99,62 @@ function carrying(color, ground, ink) {
 }
 
 // Whether a brand's color is no field of its own, as it can hardly be told from the page.
-const unused = ({ color, ground }) => Boolean(color) && apart(color, ground) <= SEEN;
+const unused = ({ color, ground }) => Boolean(color) && !told(color, ground);
 
 // A tone of a dark page that stands there in place of the light ink, as somebody who asked for a
 // dark carousel got a white cover, or a white quote in it. It is lighter than the page, or darker
-// where small words would not read on a lighter one.
+// where small words would not read on a lighter one. Near black, where a darker one is no other, it
+// is as light as the words allow.
 function toneOf({ ground, ink }, share) {
   const lighter = mix(ink, ground, share);
-  return contrast(lighter, ink) >= READS ? lighter : mix("#000000", ground, 2 * share - 1);
+  if (contrast(lighter, ink) >= READS) return lighter;
+  const darker = mix("#000000", ground, 2 * share - 1);
+  if (told(darker, ground)) return darker;
+  for (let hundredths = Math.ceil(share * 100); hundredths < 100; hundredths++) {
+    const tone = mix(ink, ground, hundredths / 100);
+    if (contrast(tone, ink) >= READS) return tone;
+  }
+  return ground;
 }
 
 // The fields of a brand, and what the slides ask of them:
+//   front, strip            under the large words of a cover and an end, and at their foot
+//   said, saidAlone         under what somebody said, and where nothing is below it
+//   lit                     two light fields of a page that was asked to be dark, for pictures
+//                           that no dark one shows; else null
 //   ink(field)              the color of the words on it
 //   carries(field)          whether small words read there too
 //   below(field)            the field a figure on this one grows out of: its ink, or the page
-//                           where that would be a light field on a page asked to be dark
-//   behind(fields, colors)  the first of these fields that stands apart from all these
-//                           colors, else the one that comes nearest to it
+//                           where that would be a light field on a page asked to be dark, or
+//                           a color that is none of the brand's
+//   behind(fields, sides, clear)  the first of these fields that a picture with these sides
+//                           stands out from, else the one that comes nearest to it. A
+//                           see-through one (`clear`) gets a light one where no dark one shows it
 function fieldsOf(brand) {
   const G = brand.ground;
   const color = brand.color && !unused(brand) ? carrying(brand.color, G, brand.ink) : null;
-  const tones = brand.theme === "dark" && luminance(G) < DARK ? [TINT, DEEP].map((share) => toneOf(brand, share)) : null;
+  const tones = brand.theme === "dark" && isDark(G) ? [TINT, DEEP].map((share) => toneOf(brand, share)) : null;
   const C = color || (tones ? tones[0] : brand.ink);
   const other = !color || apart(brand.ink, color) < ALIKE ? mix(brand.ink, G, TINT) : brand.ink;
-  const K = tones ? tones.find((tone) => apart(tone, C) > SEEN) || tones[1] : other;
-  const ink = (field) => better(field, G, brand.ink);
+  const K = tones ? tones.find((tone) => told(tone, C)) || G : other;
+  // On a dark page without a color the words that count stand on that page, as it was asked for,
+  // and a tone is the second field. So does a quote that is all there is.
+  const bare = Boolean(tones) && !color;
+  const lit = tones && [brand.ink, mix(G, brand.ink, TINT)];
+  // Where neither the page nor the ink reads, as white and slate on a strong orange, black or white does.
+  const own = (field) => better(field, G, brand.ink);
+  const ink = (field) => (contrast(field, own(field)) >= LOGO_SEEN ? own(field) : better(field, BLACK, WHITE));
   const carries = (field) => contrast(field, ink(field)) >= READS;
-  const below = (field) => (tones ? G : ink(field));
-  function behind(fields, colors) {
-    const nearest = (field) => Math.min(...colors.map((one) => apart(field, one)));
-    return fields.find((field) => nearest(field) > EDGE) || [...fields].sort((a, b) => nearest(b) - nearest(a))[0];
+  const below = (field) => (tones || ink(field) !== own(field) ? G : ink(field));
+  function behind(fields, sides, clear = false) {
+    const all = clear && tones ? [...fields, tones[1], lit[0]] : fields;
+    const measure = clear && tones ? contrast : apart;
+    const nearest = (field) => Math.min(...sides.map((side) => measure(field, side)));
+    return all.find((field) => sides.every((side) => shows(field, side, clear))) || [...all].sort((a, b) => nearest(b) - nearest(a))[0];
   }
-  return { C, K, G, ink, carries, below, behind };
+  return {
+    C, K, G, front: bare ? G : C, strip: bare ? C : G, said: bare ? G : K, saidAlone: tones ? G : K, lit, ink, carries, below, behind,
+  };
 }
 
 // How well a logo is seen on a ground: of each of its parts the quarter that stands out
@@ -146,4 +189,4 @@ function logoOn(files, field, home) {
   return { file, own: Boolean(own), faint: !own && byHand && !file.one && seenOn(file, field) >= LOGO_GONE && well() };
 }
 
-module.exports = { SCALE, EDGE, turned, fieldsOf, unused, apart, logoOn };
+module.exports = { SCALE, turned, fieldsOf, unused, pale, apart, shows, logoOn };

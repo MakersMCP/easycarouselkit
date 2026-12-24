@@ -9,7 +9,7 @@
 // this kit or a font can be blamed for is an Error that names the slide.
 
 const { fault, note, refusal } = require("./faults");
-const { luminance } = require("./color");
+const { isDark } = require("./color");
 const { cut } = require("./params");
 const { altOf } = require("./report");
 const { wordsOf } = require("./outline");
@@ -293,7 +293,7 @@ function blamed({ number, kind }, wrong) {
 // run ends anyway, and then no picture is taken.
 async function drawOne(browser, setting, job, slide, book, { asks, draws }) {
   const { look, brand, set } = setting;
-  const { html, notes } = look.slide(slide, brand, set, (name) => setting.pictures.get(name) || null);
+  const { html, notes, onLight, fields } = look.slide(slide, brand, set, (name) => setting.pictures.get(name) || null);
   const page = await browser.openPage(alone(setting, html), { width: set.width, height: set.height, files: setting.files });
   try {
     const faults = [];
@@ -319,7 +319,7 @@ async function drawOne(browser, setting, job, slide, book, { asks, draws }) {
     const lines = seen.parts.flatMap((part) => part.lines);
     const alts = JSON.stringify(picturesOf(slide).map(({ alt }) => alt));
     const section = await page.evaluate(`finished(${alts}, ${JSON.stringify(brand.name || "Logo")})`);
-    return { faults, png, jpg, notes, got, seen, lines, section };
+    return { faults, png, jpg, notes, onLight, fields, got, seen, lines, section };
   } finally {
     await page.close();
   }
@@ -385,7 +385,7 @@ function lookOf({ look, brand, from }, book, done) {
   });
   const mark = done.flatMap(({ seen }) => seen.marks).find((src) => from.has(src));
   return {
-    ground: brand.ground, ink: brand.ink, color: look.unused(brand) ? null : brand.color, theme: luminance(brand.ground) < 0.179 ? "dark" : "light",
+    ground: brand.ground, ink: brand.ink, color: look.unused(brand) ? null : brand.color, theme: isDark(brand.ground) ? "dark" : "light",
     fonts: fonts.filter((one, at) => fonts.findIndex((other) => other.family === one.family && other.weight === one.weight) === at),
     logo: mark ? from.get(mark).file : null,
   };
@@ -396,15 +396,28 @@ function lookOf({ look, brand, from }, book, done) {
 function notesOf({ look, brand, from, set }, book, done) {
   return [
     ...done.flatMap(({ notes }) => notes),
-    ...(look.unused(brand) ? [note("brand", `The color ${brand.color} can hardly be told from the ground ${brand.ground}, so no slide has it.`)] : []),
+    ...missingColor(look, brand, done),
     ...longWords(done),
     ...smallPictures(done, from),
     ...cutPictures(done, from),
+    ...litPictures(done),
     ...fontNotes(book),
     ...unseenLogos(done, brand),
     ...wideLogos(done, brand),
     ...withoutMark(done, brand, set),
   ];
+}
+
+// A color by hand that is on no slide: it is as good as the page, or the slides there are have no
+// field for it. One that is the page's own is on every slide. A brand's color was not asked for.
+function missingColor(look, brand, done) {
+  const { color, ground, colors } = brand;
+  if (colors[0]?.role !== "given" || color === ground) return [];
+  if (done.some(({ fields }) => fields.includes(look.fieldsOf(brand).C)) && !look.unused(brand)) return [];
+  const why = look.unused(brand)
+    ? `The color ${color} can hardly be told from the ground ${ground}, so no slide has it`
+    : `No slide has the color ${color}, as these words stand on one field`;
+  return [note("brand", `${why}. Give it as "ground" to have it under the words.`)];
 }
 
 // Words that a soft hyphen would help: those with a size of their own, and one that keeps all the
@@ -454,6 +467,15 @@ function cutPictures(done, from) {
     return `${Math.round(Math.max(...place.cut) * 100)}% of ${nameOf(one.named)} on slide ${slide} (${cutOff})`;
   });
   const words = `Cut away, as "fill" asks for: ${sixOf(said, "and of")}. Look whether what matters is still there.`;
+  return [note("picture", words, { slide: all[0].slide })];
+}
+
+// Drawings with dark lines and nothing behind them, on a page that was asked to be dark (slides.js).
+function litPictures(done) {
+  const all = done.flatMap(({ slide, onLight }) => onLight.map((name) => ({ slide: slide.number, name })));
+  if (!all.length) return [];
+  const said = sixOf(all.map(({ slide, name }) => `${nameOf(name)} (slide ${slide})`), "and");
+  const words = `Too dark to be seen on a dark field, so on a light one: ${said}. With light lines, or a ground of its own, such a picture keeps its slide dark.`;
   return [note("picture", words, { slide: all[0].slide })];
 }
 
