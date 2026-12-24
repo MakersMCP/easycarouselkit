@@ -7,9 +7,11 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const test = require("node:test");
 const { LIB } = require("./helpers");
-const { turned } = require(path.join(LIB, "look"));
+const { turned, fieldsOf } = require(path.join(LIB, "look"));
+const { luminance } = require(path.join(LIB, "color"));
 const { slide, css } = require(path.join(LIB, "slides"));
 const { BRANDS, PICTURES, SHAPES, brand, logo, slidesOf } = require("./look-helpers");
+const { DECKS } = require("./look-decks");
 
 // A slide as HTML, taken apart: its fields with their colors in the order they stand, its plans,
 // the bounds of its texts by their part.
@@ -39,6 +41,23 @@ test("the kind of a slide shows in its fields: the brand's color above or below 
   assert.deepEqual(colors("# end: Come by\nhopla.example"), [C, G]);
   // White reads on the green, so the field below the figure is the page.
   assert.deepEqual(colors("# number: 42 loaves\nbefore six", { on: "makersmcp" }), ["#1a6b45", "#f6f5f1"]);
+});
+
+test("a carousel that was asked to be dark has no light field on any slide, but for one in the brand's own color", () => {
+  assert.deepEqual(colors("# number: 42 loaves\nbefore six", { on: "none", theme: "dark" }), ["#323232", "#111111"]);
+  let slides = 0;
+  for (const on of Object.keys(BRANDS)) {
+    const own = fieldsOf(turned({ ...BRANDS[on], theme: "dark" })).C;
+    for (const [deck, { outline, lang }] of Object.entries(DECKS)) {
+      for (const one of slidesOf(outline, lang)) {
+        const { html } = slide(one, turned({ ...BRANDS[on], theme: "dark" }), { shape: "4:5", width: 1080, height: 1350, sign: null, lang, dir: "ltr" }, inHand);
+        const light = [...html.matchAll(/--field:(#\w{6})/g)].map(([, color]) => color).filter((color) => color !== own && luminance(color) >= 0.179);
+        assert.deepEqual(light, [], `${on} ${deck} ${one.number} ${one.kind}`);
+        slides++;
+      }
+    }
+  }
+  assert.ok(slides > 500, `${slides}`);
 });
 
 test("a field with nothing in it is not drawn, and the large words may be larger then", () => {

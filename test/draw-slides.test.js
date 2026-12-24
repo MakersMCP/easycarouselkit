@@ -132,6 +132,16 @@ test("a picture is small only where it is drawn larger than it is, by the pixels
   );
 });
 
+// A color by hand like the ground went without a word, and carousel.json named it all the same.
+test("a color that can hardly be told from the ground is on no slide, and the answer says so", chrome, async () => {
+  const outline = "# Water finds a way\n";
+  const none = await slidesDrawn(jobOf(outline, { logo: null, brand: { name: "", ground: "#ffffff", ink: "#111111", color: "#111111", theme: "dark" } }));
+  assert.deepEqual(said(none, "brand"), ["The color #111111 can hardly be told from the ground #111111, so no slide has it."]);
+  assert.deepEqual([none.look.color, none.look.theme], [null, "dark"]);
+  const own = await slidesDrawn(jobOf(outline));
+  assert.deepEqual([said(own, "brand"), own.look.color], [[], "#ff4a1c"]);
+});
+
 test("slides without the logo are named in one note", chrome, async () => {
   const without = (word) => planted(`if (section.textContent.includes("${word}")) got.logo = false`);
   const outline = "# Water\n\n# text: Air\n\n# text: Fire\nAir\n\n# text: Earth\n";

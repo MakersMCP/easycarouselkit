@@ -50,12 +50,12 @@ Every run goes this way. The kit removes the file of parameters once it has take
 `<skill>` is this skill's folder. The script needs Node 22 or newer and Chrome 133 or newer, or a Chromium, Edge or Brave of the same age. It installs nothing, needs no API key and loads nothing from the network. Ten slides of words take a few seconds, ten with a large photo each about 20, and 35 of those one to two minutes.
 
 - `outline` is needed, or `carousel` for a change. It is a file, or the text itself.
-- `brand` is an easybrandkit folder: the colors, the names of the fonts and the logo. `fonts` is an easyfontkit folder: the font files. Make both first with those kits, each run as its own skill says, when the user has a site and wants its look. Without `brand` the slides are black on white in the system's font.
+- `brand` is an easybrandkit folder: the colors, the names of the fonts and the logo. `fonts` is an easyfontkit folder: the font files. Make both first with those kits, each run as its own skill says, when the user has a site and wants its look. Without `brand` the slides are black and white in the system's font.
 - `for` names the places the slides go to: `instagram`, `linkedin`, `tiktok`, `x`, `threads`, `facebook`, `bluesky`, one or a list. What each takes is checked and said, and CAROUSEL.md says how to post there.
 - `shape` is `4:5` (every place shows it whole but TikTok, which puts bars on it), `1:1` or `9:16`. Left out it is `4:5`, and `9:16` where `for` is TikTok alone. For TikTok and the others together make two runs, one with `"for": "tiktok"`.
 - `pictures` is the folder of the pictures the outline names, or a file in it, or a list of these. Left out, they are looked for beside the outline's file.
 - `sign` is a handle or an address for the foot of every slide, at most 40 letters. Give it when the user asks for one or posts under a handle they named.
-- `theme` is `light` or `dark`, `color`, `ground` and `ink` are colors like `#1a6b45`, `logo` is an SVG or PNG file or `none` (the brand's name stands in its place, and nothing where there is a `sign`), `font` is one font family for all words. Leave them out unless the user asks: the brand has them.
+- `theme` is `light` or `dark`: a dark one has no light field but one in the brand's own color. `color`, `ground` and `ink` are colors like `#1a6b45`, `logo` is an SVG or PNG file or `none` (the brand's name stands in its place, and nothing where there is a `sign`), `font` is one font family for all words. Leave them out unless the user asks: the brand has them.
 - `lang` is the language of the words, as `de` or `zh-Hant`. Give it whenever you know it; screen readers and line breaks go by it.
 - `pdf` is `text`, `pictures` (a PDF of pictures of the slides, for a font whose license lets no file carry it) or `none`. `out` is the folder to write; left out, it is named after the first words.
 - `json` as true prints everything as one JSON object.

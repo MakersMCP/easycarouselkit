@@ -45,8 +45,8 @@ easycarouselkit-find-the-leak-before-it-finds-your-floor/
 - Eight kinds of slides, told by what stands under the large line: a cover, a statement, a list, a big number, a quote, a picture, a comparison of words or of two pictures, and an end.
 - A slide is divided by a straight edge, a comparison of pictures by more than one, into flat fields of the brand's color, its page and its ink; one with nothing but a large line or a picture may be a single field. Large words stand on that edge and small ones hang from it. No box, no shadow, no gradient and no page number is drawn.
 - The logo stands at the foot of each slide, on the first and the last one larger unless it is very wide. Where the words need its place, where it is too wide to be read that small or where its colors cannot be seen, it is left off, or the brand's name stands there, and the answer says on which slides.
-- 4:5 for the feeds, 1:1, or 9:16 for TikTok, where the words keep clear of the app's buttons. Light or dark, whichever the brand's page is, or the one you ask for.
-- With an [easybrandkit](https://github.com/MakersMCP/easybrandkit) folder the colors and the logo are the brand's, and with an [easyfontkit](https://github.com/MakersMCP/easyfontkit) folder the letters are. Without either the slides are black on white in the system's font.
+- 4:5 for the feeds, 1:1, or 9:16 for TikTok, where the words keep clear of the app's buttons. Light or dark, whichever the brand's page is, or the one you ask for: a dark one has no light field but one in the brand's own color.
+- With an [easybrandkit](https://github.com/MakersMCP/easybrandkit) folder the colors and the logo are the brand's, and with an [easyfontkit](https://github.com/MakersMCP/easyfontkit) folder the letters are. Without either the slides are black and white in the system's font.
 - Each finished slide is checked: every word of the outline is on it, once, whole and uncovered, none smaller than 40 px (the sign at its foot 33), each with a contrast of 4.5:1, or 3:1 in a line of 64 px or more. The lines of the PDF are compared with those of the pictures.
 - For each place you name, what it takes is checked too: how many slides, how large a file, which shape. `CAROUSEL.md` says how to post there.
 - The same call gives the same files. After a change, the answer names the slides that are not as they were.
@@ -124,7 +124,7 @@ npx easycarouselkit@latest --params - | --params-once <file> | --params <file>
 
   --brand <dir>       an easybrandkit folder, or its brand.json or _brand.yml:
                       the colors, the fonts by name and the logo (default:
-                      black on white in the system's font)
+                      black and white in the system's font)
   --fonts <dir>       an easyfontkit folder or its fonts.css: the font files
                       (default: the brand's font where this computer has it)
   --pictures <dir>    where the pictures named in the outline are, or a file

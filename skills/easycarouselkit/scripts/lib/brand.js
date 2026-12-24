@@ -577,7 +577,8 @@ function readBrand({ brand = null, fonts = null, logo = null, given = {}, earlie
     ink,
     color,
     colors: given.color ? [{ hex: given.color, role: "given" }, ...colors.filter((one) => one.hex !== given.color)] : colors,
-    theme: given.theme || null,
+    // A dark ground by hand is the wish for a dark page too (look.js).
+    theme: given.theme || (given.ground && luminance(given.ground) < 0.179 ? "dark" : null),
     fonts: set,
     logo: marks.length ? { files: marks } : null,
     logoFile: logo !== null && logo !== "none" ? marks[0].file : null,

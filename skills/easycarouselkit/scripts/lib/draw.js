@@ -370,7 +370,7 @@ async function drawSlides(browser, job, { look = kitLook() } = {}) {
 }
 
 // The look as carousel.json tells it (contract 12).
-function lookOf({ brand, from }, book, done) {
+function lookOf({ look, brand, from }, book, done) {
   const { faces, licenses } = brand.fonts;
   const same = (one, other) => one.toLowerCase() === other.toLowerCase();
   const holds = (range, weight) => {
@@ -385,7 +385,7 @@ function lookOf({ brand, from }, book, done) {
   });
   const mark = done.flatMap(({ seen }) => seen.marks).find((src) => from.has(src));
   return {
-    ground: brand.ground, ink: brand.ink, color: brand.color, theme: luminance(brand.ground) < 0.179 ? "dark" : "light",
+    ground: brand.ground, ink: brand.ink, color: look.unused(brand) ? null : brand.color, theme: luminance(brand.ground) < 0.179 ? "dark" : "light",
     fonts: fonts.filter((one, at) => fonts.findIndex((other) => other.family === one.family && other.weight === one.weight) === at),
     logo: mark ? from.get(mark).file : null,
   };
@@ -393,9 +393,10 @@ function lookOf({ brand, from }, book, done) {
 
 // ─── what is said about good slides ───────────────────────────────────────
 
-function notesOf({ brand, from, set }, book, done) {
+function notesOf({ look, brand, from, set }, book, done) {
   return [
     ...done.flatMap(({ notes }) => notes),
+    ...(look.unused(brand) ? [note("brand", `The color ${brand.color} can hardly be told from the ground ${brand.ground}, so no slide has it.`)] : []),
     ...longWords(done),
     ...smallPictures(done, from),
     ...cutPictures(done, from),

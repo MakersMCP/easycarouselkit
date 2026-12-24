@@ -33,7 +33,7 @@ end. There can be 35 slides, and one alone is a card.
 Options:
   --brand <dir>       an easybrandkit folder, or its brand.json or _brand.yml:
                       the colors, the fonts by name and the logo (default:
-                      black on white in the system's font)
+                      black and white in the system's font)
   --fonts <dir>       an easyfontkit folder or its fonts.css: the font files
                       (default: the brand's font where this computer has it)
   --pictures <dir>    where the pictures named in the outline are, or a file

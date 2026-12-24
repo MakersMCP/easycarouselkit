@@ -87,7 +87,7 @@ function family(name, stand) {
 function partsOf(slide, brand, set, picture) {
   const { width: W, height: H } = set;
   const tall = set.shape === "9:16";
-  const { C, K, G, ink, carries, behind } = fieldsOf(brand);
+  const { C, K, G, ink, carries, below, behind } = fieldsOf(brand);
   // The field below the words where it is not the ground: where a sign has to stand, in
   // small letters, it has to carry them.
   const S = set.sign && !carries(C) ? K : C;
@@ -196,7 +196,7 @@ function partsOf(slide, brand, set, picture) {
   const whole = (color, html) => page([{ cls: "one", seams: [H] }], field("up", color, html));
 
   return {
-    slide, brand, set, picture, W, H, seenHeight, up, down, C, K, G, S, ink, carries, behind,
+    slide, brand, set, picture, W, H, seenHeight, up, down, C, K, G, S, ink, carries, below, behind,
     field, large, small, list, mark, row, foot, page, whole, ...wordsOf(slide),
   };
 }
@@ -296,10 +296,11 @@ function list(parts) {
 }
 
 // The figure in the color of the field below, so that it can grow out of it and be one shape
-// with what explains it. Without a figure the whole large line stands in its place, and one
-// short line counts as what the figure counts.
-function number({ slide, C, ink, words, lines, large, small, row, field, page, up }) {
-  const below = ink(C);
+// with what explains it (on a page asked to be dark it may only stand on that field). Without a
+// figure the whole large line stands in its place, and one short line counts as what the figure
+// counts.
+function number({ slide, C, below: fieldBelow, words, lines, large, small, row, field, page, up }) {
+  const below = fieldBelow(C);
   const figure = slide.figure || words;
   const spoken = !slide.figure && /\s/.test(figure.text);
   const short = !slide.unit && lines.length === 1 && letters(lines[0]) <= 14;

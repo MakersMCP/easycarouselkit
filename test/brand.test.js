@@ -84,6 +84,14 @@ test("without a brand the slides are black on white with nothing kept, and a col
   assert.equal(read({ brand: brandFolder(), given: { ground: "#ffeecc" } }).ink, "#131312");
 });
 
+test("a dark ground by hand asks for a dark page, as the theme does, and a theme by hand says more than it", () => {
+  const theme = (given) => read({ given }).theme;
+  assert.deepEqual(
+    [theme({ ground: "#101010" }), theme({ ground: "#ffeecc" }), theme({ ground: "#101010", theme: "light" }), theme({ theme: "dark" })],
+    ["dark", null, "light", "dark"],
+  );
+});
+
 test("brand.json alone gives a white ground and says so, but where it tells the ground itself or the call does, and a surface is never taken for it", () => {
   const alone = (json) => folder({ "brand.json": { ...BRAND, logos: [], ...json } });
   const got = read({ brand: alone() });

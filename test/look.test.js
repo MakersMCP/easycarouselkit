@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const test = require("node:test");
 const { LIB } = require("./helpers");
-const { SCALE, turned, fieldsOf, apart, logoOn } = require(path.join(LIB, "look"));
+const { SCALE, turned, fieldsOf, unused, apart, logoOn } = require(path.join(LIB, "look"));
 const { contrast, mix, rgb } = require(path.join(LIB, "color"));
 const { BRANDS, brand, logo } = require("./look-helpers");
 
@@ -42,6 +42,33 @@ test("the theme that was asked for turns ground and ink where the brand's own pa
   assert.deepEqual(fields(night, null), ["#0a0a0a", "#ececec", "#0a0a0a"]);
   assert.deepEqual(fields(night, "light"), ["#ececec", "#0a0a0a", "#0a0a0a"]);
   assert.equal(fieldsOf(turned({ ...hopla, theme: "dark" })).G, "#1b1210");
+});
+
+// "Make it dark" made the cover of a brand without a color a white one, as the ink stood in
+// for the color, and the slides after it dark.
+test("on a page that was asked to be dark tones of it take the place of the light ink, for a brand without a color both of them", () => {
+  const dark = (one) => fieldsAndInks(turned({ ...one, theme: "dark" }));
+  assert.deepEqual(dark(BRANDS.none), { C: "#323232", K: "#545454", G: "#111111", inks: ["#ffffff", "#ffffff", "#ffffff"] });
+  assert.deepEqual(dark({ ...BRANDS.night, color: null }), { C: mix("#ececec", "#0a0a0a", 0.86), K: mix("#ececec", "#0a0a0a", 0.72), G: "#0a0a0a", inks: ["#ececec", "#ececec", "#ececec"] });
+  // Small words read on all three and each is seen beside the others, also where the page is as light as a dark one can
+  // be: no lighter tone carries them there, so its tones are darker.
+  for (const ground of ["#111111", "#0b1020", "#3a2a5a", "#004d40", "#7a1f2b", "#1a6b45", "#6a6a6a"]) {
+    const { C, K, G, carries } = fieldsOf({ ...BRANDS.none, ground, ink: "#ffffff", theme: "dark" });
+    for (const field of [C, K, G]) assert.ok(carries(field), `${field} on ${ground}`);
+    for (const [one, other] of [[C, G], [K, G], [K, C]]) assert.ok(apart(one, other) > 0.07, `${one} beside ${other}`);
+  }
+  // A color is the field it was, and a quote stands on a tone beside it. One like the first tone leaves it the second.
+  assert.deepEqual(dark(BRANDS.hopla), { C: "#ff4a1c", K: "#3b3230", G: "#1b1210", inks: ["#1b1210", "#fff9f5", "#fff9f5"] });
+  assert.equal(dark({ ...BRANDS.none, color: "#363636" }).K, "#545454");
+  // A brand's own dark page stays as it was drawn, and so does a light one.
+  assert.equal(fieldsOf({ ...BRANDS.night, color: null }).C, "#ececec");
+  assert.equal(fieldsOf(turned({ ...BRANDS.none, theme: "light" })).C, "#111111");
+});
+
+test("a color that can hardly be told from the page is named as one that no slide has", () => {
+  assert.equal(unused(turned({ ...BRANDS.none, color: "#111111", theme: "dark" })), true);
+  assert.equal(unused(BRANDS.mist), true);
+  for (const one of ["none", "hopla", "night", "navy", "tidewell"]) assert.equal(unused(BRANDS[one]), false, one);
 });
 
 // How far a color went, as the largest step of one of its three parts.
