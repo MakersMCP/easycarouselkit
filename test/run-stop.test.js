@@ -15,15 +15,22 @@ const STAND_INS = path.join(__dirname, "fixtures", "stand-ins.js");
 const HIDDEN = ".easycarouselkit-work";
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const until = async (is) => {
-  while (!is()) await wait(10);
+  for (const began = Date.now(); !is(); await wait(10)) assert.ok(Date.now() - began < 40_000, `still waited for after 40 s: ${is}`);
 };
 const all = (name) => fs.readdirSync(name, { recursive: true }).map(String).sort();
+// One that has ended and that no process has taken away yet (state Z) is gone too: the
+// first process of a container on GitHub's machines takes none away.
 const alive = (pid) => {
   try {
     process.kill(pid, 0);
-    return true;
   } catch {
     return false;
+  }
+  try {
+    const stat = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
+    return stat[stat.lastIndexOf(")") + 2] !== "Z";
+  } catch {
+    return process.platform !== "linux";
   }
 };
 

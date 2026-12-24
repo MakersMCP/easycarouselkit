@@ -218,7 +218,8 @@ test("a picture of the earlier carousel is taken byte for byte with its own fact
 test("a file that changes between the finding and the drawing ends the run in words", chrome, async () => {
   const at = folder({ "a.png": png(5, 5) });
   const found = findPictures(slides(["a.png"]), { places: { first: [at], last: null } });
-  fs.writeFileSync(path.join(at, "a.png"), png(6, 6));
+  // One of another length: two writes within a tick of the system's clock have one time.
+  fs.writeFileSync(path.join(at, "a.png"), png(60, 60));
   await assert.rejects(preparePictures(browser, found, null), (err) => err.faults && /it changed while the run worked/.test(err.message));
 });
 
