@@ -7,9 +7,10 @@
 // and a shadow 28.
 
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
-const { LIB, WITHOUT_CHROME } = require("./helpers");
+const { LIB, WITHOUT_CHROME, dir, withParams } = require("./helpers");
 const { folder, svg, png } = require("./kits");
 const { chrome: browser, close, drawPdf, jobOf, objectsOf, open, slidesDrawn } = require("./draw-helpers");
 const { TOGETHER_MOST, findPictures, preparePictures } = require(path.join(LIB, "pictures"));
@@ -26,7 +27,8 @@ const box = 'viewBox="0 0 1080 1350"';
 const paper = `${NOISE}${rect('fill="#f3efe6"')}${rect('filter="url(#n)" opacity=".3"')}`;
 const grain = svg(paper, box);
 const veil = svg(`${NOISE}<circle cx="540" cy="675" r="500" filter="url(#n)"/>`, box);
-const photo = `<image width="1080" height="1350" href="data:image/png;base64,${png(8, 10, [200, 90, 40, 255]).toString("base64")}"`;
+const PHOTO = `data:image/png;base64,${png(8, 10, [200, 90, 40, 255]).toString("base64")}`;
+const photo = `<image width="1080" height="1350" href="${PHOTO}"`;
 
 const TEXT = { pdf: "text", width: 1080, height: 1350 };
 async function made(files, { fill = false, set = TEXT } = {}) {
@@ -79,6 +81,8 @@ test("which .svg goes into the PDF as pixels: one that makes noise, and one with
     [svg(`<style>@namespace s "http://www.w3.org/2000/svg"; s|rect{filter:url(#n)}</style>${BLUR}${FADE}${rect('fill="url(#g)"')}`, box), true],
     [svg(`${BLUR}${FADE}<defs>${rect('id="r" fill="url(#g)"')}</defs><use href="#r" filter="url(#n)"/>`, box), true],
     [svg(`${FADE}<pattern id="p" width="1" height="1">${rect('fill="url(#g)"')}</pattern>${rect('fill="url(#p)"')}`, box), true],
+    [svg(`${BLUR}${FADE.replace(/linear/g, "radial")}${rect('fill="url(#g)" filter="url(#n)"')}`, box), true],
+    [svg(`<filter id="n"><feImage href="${PHOTO}"/></filter>${rect('fill="#c00" filter="url(#n)"')}`, box), true],
     // What lies beside it is drawn as it is, and so are flat shapes under it.
     [svg(`${BLUR}${FADE}${rect('fill="url(#g)"')}${rect('fill="#c00" filter="url(#n)"')}`, box), false],
     [svg(`${BLUR}${photo}/>${rect('fill="#c00" filter="url(#n)"')}`, box), false],
@@ -94,6 +98,14 @@ test("which .svg goes into the PDF as pixels: one that makes noise, and one with
   all.forEach((one, at) => assert.equal(one.bytes.toString(), cases[at][0]));
 });
 
+test("a drawing with a class and a gradient of its own for each of its 4,900 shapes, as programs write them, is drawn in time", chrome, async () => {
+  const each = (write) => Array.from({ length: 4900 }, (none, at) => write(at)).join("");
+  const fades = each((at) => `<linearGradient id="g${at}"><stop stop-color="#c00"/><stop offset="1"/></linearGradient>`);
+  const shapes = each((at) => `<path class="c${at}" d="M${at % 1000} ${at % 1300}h60v60z"/>`);
+  const [one] = await made({ "a.svg": svg(`<style>${each((at) => `.c${at}{fill:url(#g${at})}`)}</style>${fades}${shapes}`, box) });
+  assert.equal(one.grain, false);
+});
+
 test("for the PDF it has twice the pixels of its slide: as JPEG, or as PNG where the ground is seen through it, so large that it fills the slide where that was asked", chrome, async () => {
   const [plain, clear] = await made({ "a.svg": grain, "b.svg": veil });
   assert.deepEqual(await inside(plain), { says: 'viewBox="0 0 1080 1350"', mime: "image/jpeg", width: 2160, height: 2700 });
@@ -103,6 +115,10 @@ test("for the PDF it has twice the pixels of its slide: as JPEG, or as PNG where
   const { mime, red } = await inside(odd, [[0, 0.5], [1, 0.5], [0.5, 0], [0.5, 1]]);
   assert.equal(mime, "image/jpeg");
   assert.ok(red.every((value) => Math.abs(value - 0xf3) < 2), String(red));
+  // What they get lies under the picture and never over it, so that its edges stay where they are.
+  const [barred] = await made({ "a.svg": svg(`${NOISE}${rect('fill="#fff"')}<rect x="20" width="40" height="1350"/>`, box) });
+  const edge = await inside(barred, [[39 / 2159, 0.5], [40 / 2159, 0.5]]);
+  assert.deepEqual(edge.red.map((value) => value > 127), [true, false], String(edge.red));
   const wide = svg(paper, 'viewBox="0 0 900 600"');
   const sides = async (options) => (({ width, height }) => [width, height])(await inside((await made({ "a.svg": wide }, options))[0]));
   assert.deepEqual(await sides(), [2160, 1440]);
@@ -118,25 +134,32 @@ test('one the ground is seen through is never cut on a slide, so "fill" makes it
   assert.deepEqual(await inside(one), { says: 'viewBox="0 0 600 600"', mime: "image/png", width: 2160, height: 2160 });
 });
 
-test("it is as large as the file it stands for, whatever that says of its size", chrome, async () => {
+test("it is the file it stands for once more, as large and with all in its place, whatever that says of its size", chrome, async () => {
+  // Its noise is on nothing here, as what is to be seen is the place of its shapes.
+  const signs = (paper) => `${NOISE}${rect(paper)}<rect x="90" y="120" width="320" height="200" fill="#c00"/><circle cx="820" cy="1120" r="150" fill="#00c"/>`;
   const files = Object.fromEntries(
     [
       box, `${box} width="200" height="250"`, `${box} width="30mm" height="1cm"`, `viewBox="-5 0,600 200" width="100%" height="100%"`, 'width="300" height="200"', `${box} width="400"`,
       `${box} width="10em" height="10em"`, `${box} width="calc(5em + 100px)" height="200"`, `${box} width="300 px" height="300"`, `${box} preserveAspectRatio="none"`,
     ].map((says, at) => [
-      `s${at}.svg`, svg(paper, says),
+      `s${at}.svg`, svg(signs('fill="#f3efe6"'), says),
     ]),
   );
+  files["veil.svg"] = svg(signs('fill="#f3efe6" opacity=".5"'), box);
   for (const one of await made(files)) {
     const page = await browser().openPage("<!doctype html>", { width: 100, height: 100, files: { a: one, b: one.print } });
     try {
-      const sides = await page.evaluate(`Promise.all(["a", "b"].map(async (src) => {
+      const [file, print] = await page.evaluate(`Promise.all(["a", "b"].map(async (src) => {
         const image = new Image();
         image.src = src;
         await image.decode();
-        return [image.naturalWidth, image.naturalHeight];
+        const context = new OffscreenCanvas(120, 150).getContext("2d");
+        context.drawImage(image, 0, 0, 120, 150);
+        return { sides: [image.naturalWidth, image.naturalHeight], data: [...context.getImageData(0, 0, 120, 150).data] };
       }))`);
-      assert.deepEqual(sides[1], sides[0], one.named);
+      assert.deepEqual(print.sides, file.sides, one.named);
+      const apart = file.data.reduce((sum, value, at) => sum + Math.abs(value - print.data[at]), 0) / file.data.length;
+      assert.ok(apart < 1, `${one.named}: ${apart}`);
     } finally {
       await page.close();
     }
@@ -146,7 +169,8 @@ test("it is as large as the file it stands for, whatever that says of its size",
 test("no other PDF needs it, and what it holds counts with the pictures of the carousel", chrome, async () => {
   for (const pdf of ["pictures", "none"]) {
     const [one] = await made({ "a.svg": grain }, { set: { ...TEXT, pdf } });
-    assert.deepEqual([one.grain, one.print], [true, null], pdf);
+    // Never the bytes themselves: node writes each of them out where two are not the same, and 20,000 took 3 GB.
+    assert.deepEqual([one.grain, one.print === null], [true, true], pdf);
   }
   const [one] = await made({ "a.svg": veil });
   const many = Math.ceil(TOGETHER_MOST / (one.print.bytes.length + one.bytes.length));
@@ -174,6 +198,17 @@ test("the grain of all slides is in the PDF once, as pixels, and a PDF of pictur
     const found = images(job.run.made.get("carousel.pdf"));
     assert.deepEqual([found.length, found.every((body) => /DCTDecode/.test(body))], [count, true], kind);
   }
+});
+
+test("a whole run has the pixels in its PDF alone: its slides and source/ have the file itself", chrome, () => {
+  const out = path.join(dir, "whole");
+  const outline = '# Look first\n\n# picture: Then cut\n![grain](a.svg "fill")';
+  const made = withParams({ outline, pictures: folder({ "a.svg": grain }), out, lang: "en", json: true });
+  assert.equal(made.status, 0, made.stderr);
+  const images = [...objectsOf(fs.readFileSync(path.join(out, "carousel.pdf"))).values()].filter(({ body }) => /\/Subtype \/Image/.test(body));
+  assert.deepEqual(images.map(({ body }) => [/\/Width (\d+)/.exec(body)[1], /DCTDecode/.test(body)]), [["2160", true]]);
+  assert.equal(fs.readFileSync(path.join(out, "source", "pictures", "a.svg"), "utf8"), grain);
+  assert.doesNotMatch(fs.readFileSync(path.join(out, "carousel.json"), "utf8"), /"(?:grain|print)"/);
 });
 
 test("a PDF that grows past 256 MiB all the same is not read to its end, and what helps is named", chrome, async () => {

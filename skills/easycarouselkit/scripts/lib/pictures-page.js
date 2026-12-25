@@ -329,14 +329,17 @@ function judged(text, most, depth) {
   // that as pixels, which take as much as grain does. Those of flat shapes under one, as of a shadow or a glow,
   // are smooth and take next to nothing.
   function manyPixels() {
-    const styles = rules.filter((rule) => rule instanceof CSSStyleRule && /url\(|filter/.test(rule.style.cssText));
-    // A selector with a prefix or within another cannot be asked of an element alone, and counts for each.
-    const on = (element) => styles.filter(({ selectorText }) => /[|&]/.test(selectorText) || element.matches(selectorText)).map(({ style }) => style);
-    const filtered = (element) => names(element.getAttribute("filter")) || [element.style, ...on(element)].some((style) => style && names(style.filter));
+    // Each rule is asked once for its elements, as programs write one for each shape of thousands.
+    const styles = new Map(all.map((element) => [element, element.style ? [element.style] : []]));
+    for (const { selectorText, style } of rules.filter((rule) => rule instanceof CSSStyleRule && /url\(|filter/.test(rule.style.cssText))) {
+      // A selector with a prefix or within another cannot be asked, and counts for every element.
+      for (const element of /[|&]/.test(selectorText) ? all : doc.querySelectorAll(selectorText)) styles.get(element).push(style);
+    }
+    const filtered = (element) => names(element.getAttribute("filter")) || styles.get(element).some((style) => names(style.filter));
     const within = new Set(all.filter((element) => element.localName === "pattern" || filtered(element)));
     for (const element of within) {
       if (/^(?:image|feImage|linearGradient|radialGradient)$/.test(element.localName)) return true;
-      const said = [...[...element.attributes].map(({ value }) => value), ...on(element).map(({ cssText }) => cssText)];
+      const said = [...[...element.attributes].map(({ value }) => value), ...styles.get(element).map(({ cssText }) => cssText)];
       const named = said.flatMap((text) => [text, ...addresses(text)]).filter((text) => text.startsWith("#")).map((text) => doc.getElementById(text.slice(1)));
       for (const next of [...element.children, ...named]) if (next) within.add(next);
     }
