@@ -234,6 +234,15 @@ test("a picture that is nowhere is told with where it was looked for, once for e
     /^x\.png is not in the folder the run started in; give its file, or the folder it lies in, as pictures$/,
   );
   assert.match(words(find(["x.png"], [], { earlier: { pictures: [] } }))[0], /^x\.png is not in the earlier carousel; /);
+  // A folder beside the run is told with "./" before it: "not in in" says nothing.
+  const from = process.cwd();
+  process.chdir(folder({ "in/y.png": PIC }));
+  try {
+    assert.match(words(find(["x.png"], ["in"]))[0], /^x\.png is not in \.\/in; give its file/);
+    assert.match(words(find(["x.png"], ["./in"]))[0], /^x\.png is not in \.\/in; give its file/);
+  } finally {
+    process.chdir(from);
+  }
   assert.deepEqual(
     find(["x.png"], path.join(dir, "nowhere")).faults.map((fault) => [fault.words, fault.slide])[0],
     [`There is no folder and no file ${path.join(dir, "nowhere")} to take pictures from`, null],

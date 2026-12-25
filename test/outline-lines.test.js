@@ -319,6 +319,15 @@ test("a picture's name is all between the brackets, or up to \"fill\"", () => {
     ["![a](shots\\b.png)", "shots/b.png"],
     ["![a](./b.png)", "b.png"],
     ["![a](b\u202fPM.png)", "b\u202fPM.png"],
+    // A bracket with no partner that the name goes on after, or that is written as a sign of the name.
+    ["![a](b).png)", "b).png"],
+    ["![a](b 1) c.png)", "b 1) c.png"],
+    ['![a](shots/b).png "fill")', "shots/b).png", true],
+    ["![a](b (1)).png)", "b (1)).png"],
+    ["![a](b.png\\).png)", "b.png).png"],
+    ["![a](b\\(.png)", "b(.png"],
+    ["![a](<b.png).png>)", "b.png).png"],
+    ["![a](b%29.png)", "b).png"],
   ]) {
     assert.deepEqual(picture(text), { line: 3, name, alt: "a", fill }, text);
     assert.equal(wrong(`# One\n\n${text}`), "", text);
@@ -349,6 +358,7 @@ test("a picture that is not a file inside the folders of the call is refused wit
     ['# One\n![a](b.png "A door")', /line 2\): after a picture's name only "fill" can stand/],
     ...[
       "![a](b.png) words", "words ![a](b.png)", "![a](b.png) ![c](d.png)", "[![a](b.png)](https://example.com)", "![a](b.png", "![[b.png]]",
+      "![a](b.png) (words)", "![a](b.png) and c.png)", "![a](b) (c.png)", "![a](b) words)", "![a](b) c.png) d.png)",
     ].map((text) => [`# One\n${text}`, beside]),
   ]);
   assert.doesNotMatch(wrong("# One\n![a](https://example.com/secret.png)"), /example|secret/);

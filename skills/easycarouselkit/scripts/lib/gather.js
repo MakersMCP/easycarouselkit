@@ -536,19 +536,27 @@ function withoutMarp(alt) {
   return words.slice(marps ? run : 0).filter((word) => !MARP_VALUE.test(word)).join(" ");
 }
 
+// Whether a bracket among what stands between a picture's brackets closes them, so that
+// more stands beside the picture. One written as \) does not, nor one in a name between
+// < and >, nor one a file's name goes on after, as in "photo).png" and "Bild 1) neu.png".
+function moreBeside(inside) {
+  const name = inside.replace(/\s["'“”„‟«»‘’][^"'“”„‟«»‘’]*["'“”„‟«»‘’]$/, "").trimEnd();
+  if (/^<[^<>]*>$/.test(name)) return false;
+  const text = name.replace(/\\[()]/g, "__");
+  let open = 0;
+  const at = text.split("").findIndex((sign) => (open += sign === "(" ? 1 : sign === ")" ? -1 : 0) < 0);
+  if (at < 0) return false;
+  const after = text.slice(at);
+  return /\.[a-z][a-z0-9]{2,4}$/i.test(text.slice(0, at)) || !/^[^(]*\.[a-z][a-z0-9]{2,4}$/i.test(after) || /\.[a-z][a-z0-9]{2,4}\)/i.test(after);
+}
+
 // Reads a line that begins with "![": { picture: { alt, name, fill } } or { what }, the
 // name of what is refused.
 function pictureIn(text, deck) {
   const middle = text.indexOf("](");
   if (middle < 0 || !text.endsWith(")")) return { what: "picture" };
   let inside = text.slice(middle + 2, -1).trim();
-  // A bracket that closes before one opened means that the picture ended there, and
-  // more stands beside it.
-  let depth = 0;
-  for (const letter of inside) {
-    if (letter === "(") depth += 1;
-    else if (letter === ")" && --depth < 0) return { what: "picture" };
-  }
+  if (moreBeside(inside)) return { what: "picture" };
   let fill = false;
   const words = /["'“”„‟«»‘’]$/.test(inside) ? /(?:^|\s)["'“”„‟«»‘’]([^"'“”„‟«»‘’]*)["'“”„‟«»‘’]$/.exec(inside) : null;
   if (words) {

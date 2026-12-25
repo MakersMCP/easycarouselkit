@@ -315,7 +315,9 @@ function whereNot({ first, last }, { gone, left, file }) {
     ? `, or one file for ${gone === 1 ? "it" : `each of the ${grouped(gone)} pictures missing, in the outline's order`}: ${left === 1 ? "1 with another name was" : `${grouped(left)} with other names were`} given`
     : "";
   if (first.length > 1) return `in any of the ${grouped(first.length)} places given; ${folder}${others}`;
-  if (first.length) return `${file ? "beside" : "in"} ${named(first[0])}; ${folder}${others}`;
+  // A name alone gets "./" before it: "not in in" says nothing.
+  const place = first.length ? named(/^\.|[\\/]/.test(first[0]) ? first[0] : `./${first[0]}`) : "";
+  if (place) return `${file ? "beside" : "in"} ${place}; ${folder}${others}`;
   return `${last === null ? "in the earlier carousel" : "in the folder the run started in"}; ${folder}`;
 }
 
