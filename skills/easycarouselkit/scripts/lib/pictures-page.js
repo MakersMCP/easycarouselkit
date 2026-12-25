@@ -70,6 +70,34 @@ async function seen(source, width, height) {
   return { width, height, clear: seeThrough(context.getImageData(0, 0, width, height).data), ...edgeOf(canvas) };
 }
 
+// An .svg with grain in it as the same box with its pixels in it, for the PDF, so large that it
+// fills the sides given, or for a picture that is not cut, fits in them. Its first tag keeps what
+// says how large it is, or its slide would come out otherwise.
+async function flattened({ wide, high, fill, most }) {
+  const blob = await given();
+  const source = await opened(blob);
+  if (!source) return { refused: true };
+  const root = new DOMParser().parseFromString(await blob.text(), "image/svg+xml").documentElement;
+  // With both sides said the pixels fill them, else the box says how the one hangs on the other, or that it does
+  // not. Chrome reads a side with no length in it as 100%, and a share says none.
+  const read = ["width", "height"].map((side) => [side, root[side].baseVal.valueAsString]);
+  const says = read.filter(([, length]) => /^[\w.+*/(), -]+$/.test(length)).map(([side, length]) => `${side}="${length}"`);
+  const loose = says.length < 2 && root.preserveAspectRatio.baseVal.align === SVGPreserveAspectRatio.SVG_PRESERVEASPECTRATIO_NONE;
+  if (says.length < 2) says.push(`viewBox="0 0 ${root.viewBox.baseVal.width} ${root.viewBox.baseVal.height}"`);
+  if (loose) says.push('preserveAspectRatio="none"');
+  const [w, h] = loose ? [wide, high] : [source.naturalWidth, source.naturalHeight];
+  const share = Math.min((fill ? Math.max : Math.min)(wide / w, high / h), most / Math.max(w, h));
+  const [width, height] = [w, h].map((side) => Math.max(1, Math.round(side * share)));
+  const { canvas, context } = drawn(source, width, height);
+  // Where a side is no whole number the outermost pixels are soft, and no ground is meant to be seen there: they
+  // get what lies beside them, as JPEG would have a dark line there.
+  const clear = seeThrough(context.getImageData(1, 1, width - 2, height - 2).data);
+  context.globalCompositeOperation = "destination-over";
+  if (!clear) context.drawImage(canvas, -2, -2, width + 4, height + 4);
+  const flat = await canvas.convertToBlob(clear ? { type: "image/png" } : { type: "image/jpeg", quality: 0.9 });
+  return { says: says.join(" "), mime: flat.type, data: await base64(flat) };
+}
+
 // Whether some of it lets the ground through. An edge drawn soft by a hair is not that.
 function seeThrough(data) {
   for (let at = 3; at < data.length; at += 4) if (data[at] < 250) return true;
@@ -197,9 +225,10 @@ async function parts({ width, height }) {
 
 // ─── an .svg ──────────────────────────────────────────────────────────────
 
-// Reads an .svg and draws nothing: { width, height, parts, inside }, how many elements are
-// drawn of it, those of an .svg in it too, and the pictures of pixels it holds as base64,
-// or { why }, what in it no slide can have, as the end of the sentence "mark.svg ...".
+// Reads an .svg and draws nothing: { width, height, parts, grain, inside }, how many elements
+// are drawn of it, those of an .svg in it too, whether a PDF would have much of it as pixels that
+// cannot be packed, and the pictures of pixels it holds as base64, or { why }, what in it no
+// slide can have, as the end of the sentence "mark.svg ...".
 // `most` elements at most once its `use` are followed.
 async function judge({ most }) {
   return judged(await (await given()).text(), most, 0);
@@ -218,6 +247,7 @@ function judged(text, most, depth) {
   const inside = [];
   // How many parts an element draws beside itself, of an .svg in it or in its style.
   const nested = new Map();
+  let grain = all.some((element) => element.localName === "feTurbulence");
   const outside = { why: "names a file outside itself, which no slide loads; put it into the .svg, or export it as PNG" };
   const moves = { why: "moves, and a slide stands still; give it without its animation, or as PNG" };
 
@@ -250,6 +280,7 @@ function judged(text, most, depth) {
         // Of an href and an xlink:href Chrome draws the first alone, and some programs write both.
         const second = localName === "href" && written !== "href" && element.hasAttribute("href");
         if (held.parts && !second) nested.set(element, (nested.get(element) || 0) + held.parts);
+        if (held.grain && !second) grain = true;
         if (held.why || held.base64) inside.push(held);
       }
     }
@@ -260,6 +291,7 @@ function judged(text, most, depth) {
       const held = holds(address, "font");
       if (!held) return outside;
       if (held.parts) styled.set(address, held.parts);
+      if (held.grain) grain = true;
       if (held.why || held.base64) inside.push(held);
     }
   }
@@ -291,9 +323,27 @@ function judged(text, most, depth) {
     if (held) for (const element of all) if (element.matches(rule.selectorText)) nested.set(element, (nested.get(element) || 0) + held);
   }
   const parts = nested.size ? drawnElements(doc, root, nested) : drawn;
-  return { width, height, parts, inside: inside.map((one) => one.base64) };
+  return { width, height, parts, grain: grain || manyPixels(), inside: inside.map((one) => one.base64) };
 
-  // Whether a name of an animation is one: none is no name.
+  // Whether a photo or a gradient is under a filter or in a pattern, drawn there or named there: Chrome prints
+  // that as pixels, which take as much as grain does. Those of flat shapes under one, as of a shadow or a glow,
+  // are smooth and take next to nothing.
+  function manyPixels() {
+    const styles = rules.filter((rule) => rule instanceof CSSStyleRule && /url\(|filter/.test(rule.style.cssText));
+    // A selector with a prefix or within another cannot be asked of an element alone, and counts for each.
+    const on = (element) => styles.filter(({ selectorText }) => /[|&]/.test(selectorText) || element.matches(selectorText)).map(({ style }) => style);
+    const filtered = (element) => names(element.getAttribute("filter")) || [element.style, ...on(element)].some((style) => style && names(style.filter));
+    const within = new Set(all.filter((element) => element.localName === "pattern" || filtered(element)));
+    for (const element of within) {
+      if (/^(?:image|feImage|linearGradient|radialGradient)$/.test(element.localName)) return true;
+      const said = [...[...element.attributes].map(({ value }) => value), ...on(element).map(({ cssText }) => cssText)];
+      const named = said.flatMap((text) => [text, ...addresses(text)]).filter((text) => text.startsWith("#")).map((text) => doc.getElementById(text.slice(1)));
+      for (const next of [...element.children, ...named]) if (next) within.add(next);
+    }
+    return false;
+  }
+
+  // Whether a name of an animation, or a filter, is one: none is no name.
   function names(value) {
     return Boolean(value) && !/^(?:none|initial|unset|revert|inherit)$/.test(value);
   }
@@ -320,7 +370,7 @@ function judged(text, most, depth) {
     const got = judged(new TextDecoder().decode(Uint8Array.from(content, (c) => c.charCodeAt(0))), most, depth + 1);
     if (got.why) return { why: `holds an .svg that ${got.why}` };
     inside.push(...got.inside.map((each) => ({ base64: each })));
-    return { parts: got.parts };
+    return { parts: got.parts, grain: got.grain };
   }
 }
 
@@ -414,7 +464,7 @@ function withoutFont(all, rules) {
 
 // The page itself, with all of them in it.
 const FUNCTIONS = [
-  given, opened, drawn, prepare, look, seen, seeThrough, edgeOf, solidOf, sidesSeen, hexOf, base64, parts,
+  given, opened, drawn, prepare, look, seen, flattened, seeThrough, edgeOf, solidOf, sidesSeen, hexOf, base64, parts,
   judge, judged, plainCss, addresses, rulesOf, pixels, drawnElements, withoutFont,
 ];
 const SCRIPT = FUNCTIONS.map(String).join("\n").replace(/<\/(script)/gi, "<\\/$1");

@@ -330,7 +330,7 @@ async function drawAll(run, work, log) {
   const browser = await launch();
   try {
     if (found.files.size) log(`Making ${count(found.files.size, "picture")} ready`);
-    const prepared = await preparePictures(browser, work.found, work.brand);
+    const prepared = await preparePictures(browser, work.found, work.brand, { set });
     const job = { run, ...work, pictures: prepared.pictures, logo: prepared.logo };
     log(`Drawing ${count(outline.slides.length, "slide")}`);
     const drawn = await draw.drawSlides(browser, job);

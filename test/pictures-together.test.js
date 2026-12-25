@@ -195,7 +195,7 @@ test("a picture that takes too long is named with what helps, the machine is not
   const ends = async (names, times, brand = null) => {
     const began = Date.now();
     let err;
-    await assert.rejects(preparePictures(browser, find(names, place), brand, times), (each) => Boolean((err = each)));
+    await assert.rejects(preparePictures(browser, find(names, place), brand, { times }), (each) => Boolean((err = each)));
     assert.ok(Date.now() - began < 30_000);
     return err.faults && told(err);
   };
@@ -252,7 +252,7 @@ test("the Chrome that is still busy with such a picture is ended with the run, a
       const long = folder({ "d.svg": slow(18_000) });
       const found = find(["d.svg"], long);
       assert.deepEqual(told(found), []);
-      await assert.rejects(preparePictures(other, found, null, { svg: 500, picture: 500 }), /takes too long to draw/);
+      await assert.rejects(preparePictures(other, found, null, { times: { svg: 500, picture: 500 } }), /takes too long to draw/);
       assert.ok(running().length > 1);
     } finally {
       const began = Date.now();
@@ -270,7 +270,7 @@ test("a logo that takes too long is named too, one given by hand and one of a br
   const logoOf = (given) => readBrand({ brand: null, fonts: null, logo: null, given: {}, earlier: null, ...given });
   const ends = async (brand) => {
     let err;
-    await assert.rejects(preparePictures(browser, { files: new Map() }, brand, { svg: 700, picture: 60_000 }), (each) => Boolean((err = each)));
+    await assert.rejects(preparePictures(browser, { files: new Map() }, brand, { times: { svg: 700, picture: 60_000 } }), (each) => Boolean((err = each)));
     return err.message;
   };
   assert.equal(await ends(await logoOf({ logo: path.join(own, "mark.svg") })), "The logo mark.svg takes too long to draw; export it as PNG");

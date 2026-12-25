@@ -57,7 +57,7 @@ Every run goes this way. The kit removes the file of parameters once it has take
 - `sign` is a handle or an address for the foot of every slide, at most 40 letters. Give it when the user asks for one or posts under a handle they named.
 - `theme` is `light` or `dark`. Give it whenever the user says one of the two, also for a brand whose own page is dark: only a carousel that was asked to be dark has no light field but one in the brand's own color, or under a see-through picture with dark lines, which the answer names. `color`, `ground` and `ink` are colors like `#1a6b45`: the brand's color, which has a large field on most slides, the page and the words. `logo` is an SVG or PNG file or `none` (the brand's name stands in its place, and nothing where there is a `sign`), `font` is one font family for all words. Leave them out unless the user asks: the brand has them.
 - `lang` is the language of the words, as `de` or `zh-Hant`. Give it whenever you know it; screen readers and line breaks go by it.
-- `pdf` is `text`, `pictures` (a PDF of pictures of the slides, for a font whose license lets no file carry it) or `none`. `out` is the folder to write; left out, it is named after the first words.
+- `pdf` is `text`, `pictures` (a PDF of pictures of the slides, for a font whose license lets no file carry it) or `none`. In a PDF of text an .svg with grain, or with a photo or a gradient under a filter or in a pattern, is pixels, the words in it too. `out` is the folder to write; left out, it is named after the first words.
 - `json` as true prints everything as one JSON object.
 
 ## Write the outline
@@ -123,6 +123,7 @@ Nothing is written when a run is refused. One answer names all faults of form, e
 - "is cut off or no picture Chrome can draw", "is a HEIC photo": ask for it as JPEG or PNG.
 - "the pictures are too large together": made ready for the slides they hold more than 128 MiB. Photos as JPEG hold little; it is large see-through PNG files that hold much. Do what the message says, beginning with the one it names.
 - "the .svg pictures are too large together", "the .svg pictures have too many parts together": give the drawing the message names as PNG. The same call again ends the same way.
+- "The PDF comes to more than": a picture in it makes it that large. Do what the message says.
 - "takes too long to draw", "takes too long to open": Chrome was not done with that picture in its time. Give the drawing as PNG, or a smaller file of the picture.
 - "no font here has the": this computer has no letters for that script or sign. Give `fonts` a folder that has them, or ask the user to install a font, such as Noto Sans CJK for Japanese; or take the sign out.
 - "holds carousel.json already": a run writes only into a new or an empty folder. Leave `out` out, or give the folder the message names. Never empty one of the user's to make room.

@@ -32,6 +32,7 @@ const COVERED = { top: 154, foot: 422, right: 173 };
 
 const JPEG = 92; //        the quality of a slide as JPEG, in its folder and in a PDF of pictures
 const PRINT = 300_000; //  ms: 35 slides with a photo each took 28 s on a busy computer
+const PDF_MOST = 256 * 1048576; // the largest that was seen but for drawings of dashes had 173 MB
 
 const twoDigits = (number) => String(number).padStart(2, "0");
 const slidesOf = (numbers) => `${numbers.length === 1 ? "slide" : "slides"} ${list([...new Set(numbers)].map(String))}`;
@@ -552,6 +553,11 @@ function withoutMark(done, { logo, name }, { sign }) {
 // ─── the PDF ──────────────────────────────────────────────────────────────
 
 const wayOut = 'give pdf as "pictures", which makes the PDF of pictures of the slides';
+// Why one is larger than PDF_MOST, and what helps.
+const tooLarge = {
+  text: `as a drawing in it takes that much; ${wayOut}`,
+  pictures: "as pictures in it that are no JPEG take that much; give them as JPEG, or fewer slides",
+};
 
 // One document of all slides, each a page of its exact size, by one of two ways: "text", the
 // slides themselves, or "pictures", their pictures at twice the pixels.
@@ -606,7 +612,12 @@ function samePlaces(slides, pages) {
   if (moved) throw otherLines(moved);
 }
 
-const pagesOfText = ({ files, look }, slides) => ({ sections: slides.map(({ section }) => section), files, css: look.css });
+// The slides themselves, with their files, but for an .svg with grain or the like, which has its
+// pixels in it (pictures.js).
+function pagesOfText({ files, look, pictures }, slides) {
+  const printed = [...pictures.values()].filter((one) => one && one.print).map(({ src, print }) => [src, print]);
+  return { sections: slides.map(({ section }) => section), files: { ...files, ...Object.fromEntries(printed) }, css: look.css };
+}
 
 const escaped = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -618,7 +629,7 @@ async function pagesOfPictures(browser, setting, slides) {
   const files = {};
   const sections = [];
   for (const { slide, section } of slides) {
-    const photo = picturesOf(slide).some(({ name }) => setting.pictures.get(name).type === "jpeg");
+    const photo = picturesOf(slide).map(({ name }) => setting.pictures.get(name)).some(({ type, grain }) => type === "jpeg" || grain);
     const src = `${slide.number}.${photo ? "jpg" : "png"}`;
     const page = await browser.openPage(alone(setting, section), { width, height, files: setting.files });
     try {
@@ -639,15 +650,19 @@ async function pagesOfPictures(browser, setting, slides) {
 // The page printed, as the bytes of a PDF. Paper of a point for each pixel of the slide, with the page
 // drawn 4/3 as large, as a pixel is 3/4 of a point: the plain way, by @page, rounds the paper
 // up and leaves a white line at the foot. Chrome hands it over piece by piece, and the whole
-// of it is kept until its end is there, which says where everything in it is.
-async function printed(page, { width, height }, pages) {
+// of it is kept until its end is there, which says where everything in it is, or until it is
+// larger than any place takes and than a run has room for.
+async function printed(page, { width, height, pdf }, pages) {
   const { stream } = await page.call("Page.printToPDF", {
     paperWidth: width / 72, paperHeight: height / 72, scale: 4 / 3, preferCSSPageSize: false, printBackground: true,
     marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0, generateTaggedPDF: true, transferMode: "ReturnAsStream",
   }, PRINT);
   const counted = pageCounter(width, height);
   const pieces = [];
+  let size = 0;
   await page.stream(stream, (piece) => {
+    size += piece.length;
+    if (size > PDF_MOST) throw new Error(`The PDF comes to more than ${PDF_MOST / 1048576} MiB, ${tooLarge[pdf]}`);
     counted.take(piece);
     pieces.push(piece);
   });
@@ -746,4 +761,4 @@ async function lightest(page, sides) {
   return bytes;
 }
 
-module.exports = { SHEET, drawSlides, drawPdf, drawSheets, sheetOf, pageCounter, lineOf, brokenBy };
+module.exports = { PDF_MOST, SHEET, drawSlides, drawPdf, drawSheets, sheetOf, pageCounter, lineOf, brokenBy };

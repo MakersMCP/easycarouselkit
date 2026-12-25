@@ -354,7 +354,7 @@ const CUT_OFF = "is cut off or no picture Chrome can draw; give it as JPEG or PN
 // that was asked for in it. The first that takes them past what they may hold together is
 // the last that is opened. One that takes too long ends the run, as its page may be busy
 // still.
-async function preparePictures(browser, found, brand, times = TIMES) {
+async function preparePictures(browser, found, brand, { times = TIMES, set = {} } = {}) {
   const faults = [];
   const notes = [];
   const keep = [];
@@ -370,7 +370,7 @@ async function preparePictures(browser, found, brand, times = TIMES) {
     }
     const key = keyOf(one);
     if (!done.has(key)) {
-      const got = await ready(browser, one, taken, times).catch((err) => {
+      const got = await ready(browser, one, { taken, times, set }).catch((err) => {
         if (err !== LATE) throw err;
         throw new Faults([...faults, fault(`${shown(cut(name, 120))} ${tooSlow(one.type)}`, one.at)]);
       });
@@ -407,10 +407,10 @@ async function preparePictures(browser, found, brand, times = TIMES) {
 // them, or "": more parts in the .svg ones than Chrome draws in the time a run may take,
 // or more bytes than fit in the memory it may take. `first` is how many that is.
 function tooMuch(together, { named: name }, { parts = 0, picture }, first) {
-  const size = picture ? picture.bytes.length : 0;
+  const size = picture ? picture.bytes.length + (picture.print ? picture.print.bytes.length : 0) : 0;
   together.bytes += size;
   together.parts += parts;
-  together.all.push({ name, size, parts });
+  together.all.push({ name, size, parts, grain: Boolean(picture && picture.print) });
   if (together.parts > SVG_PARTS_TOGETHER) {
     const drawn = together.all.filter((one) => one.parts);
     if (drawn.length === 1) return `${shown(cut(name, 120))} comes to ${grouped(parts)} parts once all its copies (use) are drawn, and ` +
@@ -422,8 +422,9 @@ function tooMuch(together, { named: name }, { parts = 0, picture }, first) {
   if (together.bytes <= TOGETHER_MOST) return "";
   const most = largest(together.all);
   const counted = first === together.count ? `all ${first}` : `the first ${first} of ${together.count}`;
+  const grain = most.grain ? ', as it goes into the PDF as pixels; pdf as "pictures" needs none of them' : "";
   return `the pictures are too large together: made ready for the slides, ${counted} hold ${megabytes(together.bytes)}, and one carousel ` +
-    `may hold ${megabytes(TOGETHER_MOST)}. The largest is ${shown(cut(most.name, 120))} with ${megabytes(most.size)}. Give photos as JPEG, smaller pictures, or fewer of them`;
+    `may hold ${megabytes(TOGETHER_MOST)}. The largest is ${shown(cut(most.name, 120))} with ${megabytes(most.size)}${grain}. Give photos as JPEG, smaller pictures, or fewer of them`;
 }
 
 // What withPage() fails with where a picture takes longer than it may, and what is said of
@@ -455,7 +456,7 @@ async function withPage(browser, bytes, mime, time, work) {
 
 // One picture: { picture }, or { wrong }, the end of the sentence that begins with its
 // name, and for an .svg how many `parts` are drawn of it.
-async function ready(browser, { named: name, file, type, fill, kept }, taken, times) {
+async function ready(browser, { named: name, file, type, fill, kept }, { taken, times, set }) {
   const bytes = readBytes(file, type === "svg" ? SVG_MOST : BYTES_MOST, "a picture", { again: true });
   const { mime, ending } = KINDS[type];
   const into = (end) => `source/pictures/${cleanName(kept ? path.basename(kept.file) : name, { ending: end, taken })}`;
@@ -465,16 +466,18 @@ async function ready(browser, { named: name, file, type, fill, kept }, taken, ti
   if (kept && sha256 !== kept.sha256) return { wrong: "is not the file the earlier carousel wrote any more; give the picture itself" };
   return withPage(browser, bytes, mime, type === "svg" ? times.svg : times.picture, async (ask) => {
     if (type === "svg") {
-      const { parts, ...size } = await judgeSvg(ask);
+      const { parts, grain, ...size } = await judgeSvg(ask);
       if (size.why) return { wrong: size.why };
       const seen = await ask("look", sidesOf(size));
       if (seen.refused) return { wrong: "is no picture Chrome can draw; export it as PNG" };
       const { edge, flat, solid, sides, clear } = seen;
+      // One the ground is seen through is never cut on its slide (slides.js), whatever the outline asks.
+      const print = grain && set.pdf === "text" ? await printOf(ask, { fill: fill && !clear, set }) : null;
       return {
         parts,
         picture: {
           named: name, file: into(ending), type, mime, bytes, ...size, own: { sha256: kept ? kept.own.sha256 : sha256, ...size }, edge,
-          flat, solid, sides, clear, moving: false,
+          flat, solid, sides, clear, moving: false, grain, print,
         },
       };
     }
@@ -501,13 +504,24 @@ async function ready(browser, { named: name, file, type, fill, kept }, taken, ti
   });
 }
 
+// An .svg that Chrome prints as pixels no PDF packs, for its grain or for what is under its filters
+// and in its patterns, as the PDF gets it: with its pixels in it, twice as many as its slide has.
+// Printed as it is, it is drawn anew on each page with 4 times as many: one grain behind ten slides
+// made a PDF of 554 MB, and five small photos in patterns one of 140.
+async function printOf(ask, { fill, set }) {
+  const { refused, says, mime, data } = await ask("flattened", { wide: 2 * set.width, high: 2 * set.height, fill: Boolean(fill), most: FILLS.wide });
+  if (refused) return null;
+  const image = `<image width="100%" height="100%" preserveAspectRatio="none" href="data:${mime};base64,${data}"/>`;
+  return { bytes: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" ${says}>${image}</svg>`), mime: "image/svg+xml" };
+}
+
 // The sides an .svg is looked at with: its own ratio within 640 by 640.
 function sidesOf({ width, height }) {
   const share = 640 / Math.max(width, height);
   return { width: Math.max(1, Math.round(width * share)), height: Math.max(1, Math.round(height * share)) };
 }
 
-// { width, height, parts } of an .svg, or { why } it is not drawn. The pictures of pixels in
+// { width, height, parts, grain } of an .svg, or { why } it is not drawn. The pictures of pixels in
 // it are told here as any other is.
 async function judgeSvg(ask) {
   const { inside = [], ...told } = await ask("judge", { most: SVG_PARTS });
