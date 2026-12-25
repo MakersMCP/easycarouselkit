@@ -119,8 +119,11 @@ Nothing is written when a run is refused. One answer names all faults of form, e
 - "is wider than its place": one word, command or address is too long even at the smallest size. Do what the message says: `&shy;` where a word may be broken; a `<br>` in an address; two commands with `<br>` between them, outside the backticks. Or say it shorter.
 - "The whole text is one slide": the outline has no `# ` that begins a slide, or `## ` in its place.
 - "There is no file": the outline was taken for a file's name. Words begin with `# `.
-- "is not in": a picture is not where it was looked for. Give its folder as `pictures`; the outline has the name alone, with no whole path and no address. "is not loaded": the outline names a picture on the web. Ask the user for the file.
+- "is not in": a picture is not where it was looked for. Give its file or its folder as `pictures`; the outline has the name alone, with no whole path and no address. "is not loaded": the outline names a picture on the web. Ask the user for the file.
 - "is cut off or no picture Chrome can draw", "is a HEIC photo": ask for it as JPEG or PNG.
+- "the pictures are too large together": made ready for the slides they hold more than 128 MiB. Photos as JPEG hold little; it is large see-through PNG files that hold much. Do what the message says, beginning with the one it names.
+- "the .svg pictures are too large together", "the .svg pictures have too many parts together": give the drawing the message names as PNG. The same call again ends the same way.
+- "takes too long to draw", "takes too long to open": Chrome was not done with that picture in its time. Give the drawing as PNG, or a smaller file of the picture.
 - "no font here has the": this computer has no letters for that script or sign. Give `fonts` a folder that has them, or ask the user to install a font, such as Noto Sans CJK for Japanese; or take the sign out.
 - "holds carousel.json already": a run writes only into a new or an empty folder. Leave `out` out, or give the folder the message names. Never empty one of the user's to make room.
 - "words need 4.5:1": the ink and the ground given cannot be read on each other. Take a darker or a lighter one.

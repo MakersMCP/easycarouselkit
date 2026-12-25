@@ -17,11 +17,14 @@ const { KINDS, SLIDES, PICTURES, read } = lib("outline");
 const { OLDEST } = lib("chrome");
 const { READ } = lib("places");
 const { measure } = lib("picturefile");
+const { BYTES_MOST, SVG_MOST, SVG_PARTS, TOGETHER_MOST, SVG_TOGETHER_MOST, SVG_PARTS_TOGETHER } = lib("pictures");
+const { grouped } = lib("text");
 
 const root = path.join(__dirname, "..");
 const text = (name) => fs.readFileSync(path.join(root, name), "utf8");
 const README = text("README.md");
 const SKILL = text("skills/easycarouselkit/SKILL.md");
+const mib = (bytes) => `${bytes / 1048576} MiB`;
 const flat = (words) => words.replace(/\s+/g, " ");
 const TEXTS = Object.entries({ "README.md": README, "SKILL.md": SKILL, "--help": USAGE }).map(([name, words]) => [name, flat(words)]);
 // The blocks of code of a Markdown text that say they are of a language.
@@ -47,6 +50,10 @@ test("the places, the shapes, the kinds and the bounds stand in each text as the
     assert.match(words, new RegExp(`Node(?:\\.js)? ${JSON.parse(text("package.json")).engines.node.replace(">=", "")} or newer`), name);
   }
   assert.ok(README.includes(`at most ${OUTLINE_MOST / 1024} KiB, ${SLIDES} slides and ${PICTURES} pictures`));
+  assert.ok(README.includes(`at most ${mib(BYTES_MOST)} and 50 million pixels (an SVG ${mib(SVG_MOST)} and ${grouped(SVG_PARTS)} parts)`));
+  assert.ok(README.includes(`together may hold ${mib(TOGETHER_MOST)} as they are made ready`));
+  assert.ok(README.includes(`its SVG files ${mib(SVG_TOGETHER_MOST)} and ${grouped(SVG_PARTS_TOGETHER)} parts`));
+  assert.ok(SKILL.includes(`more than ${mib(TOGETHER_MOST)}.`));
   assert.ok(README.includes(READ), "the day the places were read on");
 });
 

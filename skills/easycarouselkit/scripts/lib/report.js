@@ -13,6 +13,7 @@ const path = require("node:path");
 const { ABOUT, note } = require("./faults");
 const { digest } = require("./files");
 const { wordsOf } = require("./outline");
+const { asCarousel } = require("./paths");
 const { PLACES, READ, howToPost, jpegFor, tooMany, checked } = require("./places");
 const { clusters, wordsIn, shown, terminal, list, count } = require("./text");
 const { code, programOf, paramsJson } = require("./suggest");
@@ -172,7 +173,7 @@ const jpegPlaces = ({ slides, for: names }) => jpegFor(
 const sized = ({ slides, width, height }) => `${count(slides.length, "slide")} of ${width} x ${height}`;
 
 // The parameters for a change, and how they are given.
-const changeOf = ({ dir, next }) => paramsJson({ carousel: dir, outline: "<the whole outline, changed>", ...(next ? { out: next } : {}) });
+const changeOf = ({ dir, next }) => paramsJson({ carousel: asCarousel(dir), outline: "<the whole outline, changed>", ...(next ? { out: next } : {}) });
 const runOf = ({ program }) => `${program} --params-once <that file>`;
 // A call that came through stdin was made by a program with a way of its own to make the
 // next one, so it is told no command.

@@ -152,7 +152,7 @@ test("an address, a whole path, a name that leads up and a picture written into 
     `in/../../a.png leads out of its folder; ${advice}`,
     `file:///etc/passwd is an address of a file; ${advice}`,
     "a picture is written into the outline itself, and only files are taken; save it as one and give its folder as pictures",
-    `..%2fa.png is not in ${place}; give the folder it lies in as pictures`,
+    `..%2fa.png is not in ${place}; give its file, or the folder it lies in, as pictures`,
   ]);
   assert.match(words(find([path.join(place, "a.png")], place))[0], / is a whole path; /);
   assert.deepEqual({ ...got.faults[1], words: "" }, { words: "", slide: 2, line: 20, kind: "picture" });
@@ -172,7 +172,7 @@ test("a link that leads out of its folder is refused, a file or a folder on the 
     [
       "out.png is a link that leads out of its folder; put the picture itself there",
       "folder/secret.png is a link that leads out of its folder; put the picture itself there",
-      `dangling.png is not in ${place}; give the folder it lies in as pictures`,
+      `dangling.png is not in ${place}; give its file, or the folder it lies in, as pictures`,
     ],
   );
   // The place itself may be reached by a link: the person gave it.
@@ -210,11 +210,11 @@ test("a file given as a place stands for its folder, and files with names of a s
   // As many as the names without a file, or nobody can say which is for which: how many there are is told.
   assert.deepEqual(
     words(find(["x.png", "y.png"], one)),
-    ["x.png", "y.png"].map((name) => `${name} is not beside ${one}; give the folder it lies in as pictures, or one file for each of the 2 pictures missing, in the outline's order: 1 with another name was given`),
+    ["x.png", "y.png"].map((name) => `${name} is not beside ${one}; give its file, or the folder it lies in, as pictures, or one file for each of the 2 pictures missing, in the outline's order: 1 with another name was given`),
   );
   assert.deepEqual(
     words(find(["x.png"], [one, two])),
-    ["x.png is not in any of the 2 places given; give the folder it lies in as pictures, or one file for it: 2 with other names were given"],
+    ["x.png is not in any of the 2 places given; give its file, or the folder it lies in, as pictures, or one file for it: 2 with other names were given"],
   );
   assert.match(words(find(["x.png", "y.png", "z.png"], [one, one]))[2], /each of the 3 pictures missing, in the outline's order: 2 with other names were given$/);
   assert.deepEqual(
@@ -227,11 +227,11 @@ test("a file given as a place stands for its folder, and files with names of a s
 test("a picture that is nowhere is told with where it was looked for, once for each name, and a place that is not there too", () => {
   const [one, two] = [folder({}), folder({})];
   assert.deepEqual(
-    words(find(["x.png", "x.png"], [one, two])), ["x.png is not in any of the 2 places given; give the folder it lies in as pictures"],
+    words(find(["x.png", "x.png"], [one, two])), ["x.png is not in any of the 2 places given; give its file, or the folder it lies in, as pictures"],
   );
   assert.match(
     words(find(["x.png"], [], { last: "." }))[0],
-    /^x\.png is not in the folder the run started in; give the folder it lies in as pictures$/,
+    /^x\.png is not in the folder the run started in; give its file, or the folder it lies in, as pictures$/,
   );
   assert.match(words(find(["x.png"], [], { earlier: { pictures: [] } }))[0], /^x\.png is not in the earlier carousel; /);
   assert.deepEqual(

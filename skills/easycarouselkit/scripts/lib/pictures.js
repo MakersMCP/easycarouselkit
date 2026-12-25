@@ -8,7 +8,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { digest, named, readBytes, readHead, sizeText } = require("./files");
-const { fault, note } = require("./faults");
+const { Faults, fault, note } = require("./faults");
 const { cut } = require("./params");
 const { ADDRESS, NAME_MOST, cleanName } = require("./paths");
 const { KINDS, kindOf, otherKind, measure, tooLarge } = require("./picturefile");
@@ -19,6 +19,16 @@ const { count, grouped, list, shown } = require("./text");
 const BYTES_MOST = 64 * 1048576;
 const SVG_MOST = 8 * 1048576;
 const SVG_PARTS = 20_000;
+
+// What the pictures of one carousel may hold together, each once: all of them as they are
+// made ready and lie in source/pictures/, and those that are .svg, whose parts each slide
+// and the PDF draw anew. A run holds each picture several times over: at 128 MiB one with
+// a PDF of text took up to 1.6 GB of memory, 2 GB with what Chrome's processes share, and
+// at 192 MiB 2 GB, and 2.8 GB with that. 100,000 parts took .6 GB, and 800,000, as many as
+// forty .svg may have by the bound of each, 2.6 GB.
+const TOGETHER_MOST = 128 * 1048576;
+const SVG_TOGETHER_MOST = 32 * 1048576;
+const SVG_PARTS_TOGETHER = 100_000;
 // How much of a file is read to tell what it is. A photo's size can stand behind its
 // EXIF part, and then the rest is read.
 const HEAD = 1 << 20;
@@ -29,8 +39,12 @@ const HEAD = 1 << 20;
 const SIDES = { wide: 2160, high: 3840 };
 const FILLS = { wide: 3840, high: 3840 };
 
-// How long one may take: 50 million pixels as a PNG are read, drawn and written twice.
-const PREPARE = 180_000;
+// How long one may take, in ms: 50 million pixels as a PNG are read, drawn and written
+// twice. The slowest .svg within the bounds that was tried, but for lines in dashes, which
+// can go on without end, took 8 s on a busy computer.
+const PICTURE_TIME = 180_000;
+const SVG_TIME = 45_000;
+const TIMES = { picture: PICTURE_TIME, svg: SVG_TIME };
 
 // ─── finding them ─────────────────────────────────────────────────────────
 
@@ -259,6 +273,7 @@ function findPictures(slides, { places, earlier = null }) {
     if (one.kept) kept.push(name);
     files.set(name, { named: name, file: one.file, type: told.type, size: told.size, fill, kept: one.kept, at });
   }
+  faults.push(...tooMuchSvg(files));
   if (kept.length) notes.push(
     note(
       "picture",
@@ -268,10 +283,34 @@ function findPictures(slides, { places, earlier = null }) {
   return { faults, notes, files };
 }
 
+// Two names of one file, as a.png and ./a.png, are one picture in source/.
+const keyOf = ({ fill, file }) => `${fill} ${file}`;
+function onceEach(files) {
+  const known = new Set();
+  return [...files.values()].filter((one) => !known.has(keyOf(one)) && known.add(keyOf(one)));
+}
+const largest = (all) => all.reduce((most, one) => (one.size > most.size ? one : most));
+// Megabytes to the next tenth, so that what is over a bound never reads as the bound.
+const megabytes = (bytes) => `${Math.ceil((bytes * 10) / 1048576) / 10} MiB`;
+
+// The fault of .svg files that hold too much together, on the slide of the one that takes
+// them past it, or none. Their bytes are known before Chrome starts.
+function tooMuchSvg(files) {
+  const all = onceEach(files).filter((one) => one.type === "svg");
+  let sum = 0;
+  const past = all.find((one) => (sum += one.size) > SVG_TOGETHER_MOST);
+  if (!past) return [];
+  const { named: name, size } = largest(all);
+  const words =
+    `the .svg pictures are too large together: they hold ${megabytes(all.reduce((total, one) => total + one.size, 0))}, and those of one carousel may hold ` +
+    `${megabytes(SVG_TOGETHER_MOST)}. The largest is ${shown(cut(name, 120))} with ${megabytes(size)}; export it as PNG`;
+  return [fault(words, past.at)];
+}
+
 // Where a picture is not, and what to do. Where files were given that the outline does
 // not name, both numbers are told, as such files are taken only when they are the same.
 function whereNot({ first, last }, { gone, left, file }) {
-  const folder = "give the folder it lies in as pictures";
+  const folder = "give its file, or the folder it lies in, as pictures";
   const others = left
     ? `, or one file for ${gone === 1 ? "it" : `each of the ${grouped(gone)} pictures missing, in the outline's order`}: ${left === 1 ? "1 with another name was" : `${grouped(left)} with other names were`} given`
     : "";
@@ -312,8 +351,10 @@ const CUT_OFF = "is cut off or no picture Chrome can draw; give it as JPEG or PN
 
 // Each file found, made ready one after the other, and the brand's logo looked at
 // (contract 10). Every picture gets a page of its own, which goes with all the memory
-// that was asked for in it.
-async function preparePictures(browser, found, brand) {
+// that was asked for in it. The first that takes them past what they may hold together is
+// the last that is opened. One that takes too long ends the run, as its page may be busy
+// still.
+async function preparePictures(browser, found, brand, times = TIMES) {
   const faults = [];
   const notes = [];
   const keep = [];
@@ -321,10 +362,27 @@ async function preparePictures(browser, found, brand) {
   const taken = new Set();
   const done = new Map();
   const moving = [];
+  const together = { count: onceEach(found.files).length, bytes: 0, parts: 0, all: [], past: false };
   for (const [name, one] of found.files) {
-    // Two names of one file, as a.png and ./a.png, are one picture in source/.
-    const key = `${one.fill} ${one.file}`;
-    if (!done.has(key)) done.set(key, await ready(browser, one, taken));
+    if (together.past) {
+      pictures.set(name, null);
+      continue;
+    }
+    const key = keyOf(one);
+    if (!done.has(key)) {
+      const got = await ready(browser, one, taken, times).catch((err) => {
+        if (err !== LATE) throw err;
+        throw new Faults([...faults, fault(`${shown(cut(name, 120))} ${tooSlow(one.type)}`, one.at)]);
+      });
+      done.set(key, got);
+      const words = tooMuch(together, one, got, done.size);
+      if (words) {
+        together.past = true;
+        faults.push(fault(words, one.at));
+        pictures.set(name, null);
+        continue;
+      }
+    }
     const { wrong, picture } = done.get(key);
     if (wrong) {
       faults.push(fault(`${shown(cut(name, 120))} ${wrong}`, one.at));
@@ -341,23 +399,63 @@ async function preparePictures(browser, found, brand) {
       `${list(moving.slice(0, 6).map((name) => shown(cut(name, 60))))}${moving.length > 6 ? " and others" : ""} ${moving.length === 1 ? "moves, and its slide has its" : "move, and their slides have their"} first picture.`,
     ),
   );
-  const logo = await readyLogo(browser, brand, faults, notes);
+  const logo = await readyLogo(browser, brand, faults, notes, times);
   return { faults, notes, keep, pictures, logo };
 }
 
-// Runs `work` on a page with one file beside it.
-async function withPage(browser, bytes, mime, work) {
+// Counts one more picture to those made ready so far and gives what is wrong with all of
+// them, or "": more parts in the .svg ones than Chrome draws in the time a run may take,
+// or more bytes than fit in the memory it may take. `first` is how many that is.
+function tooMuch(together, { named: name }, { parts = 0, picture }, first) {
+  const size = picture ? picture.bytes.length : 0;
+  together.bytes += size;
+  together.parts += parts;
+  together.all.push({ name, size, parts });
+  if (together.parts > SVG_PARTS_TOGETHER) {
+    const drawn = together.all.filter((one) => one.parts);
+    if (drawn.length === 1) return `${shown(cut(name, 120))} comes to ${grouped(parts)} parts once all its copies (use) are drawn, and ` +
+      `the .svg pictures of one carousel may have ${grouped(SVG_PARTS_TOGETHER)} together; export it as PNG`;
+    const most = largest(drawn.map((one) => ({ name: one.name, size: one.parts })));
+    return `the .svg pictures have too many parts together: up to this one they come to ${grouped(together.parts)} once all their copies (use) are drawn, and ` +
+      `those of one carousel may have ${grouped(SVG_PARTS_TOGETHER)}. The most has ${shown(cut(most.name, 120))}, ${grouped(most.size)}; export it as PNG`;
+  }
+  if (together.bytes <= TOGETHER_MOST) return "";
+  const most = largest(together.all);
+  const counted = first === together.count ? `all ${first}` : `the first ${first} of ${together.count}`;
+  return `the pictures are too large together: made ready for the slides, ${counted} hold ${megabytes(together.bytes)}, and one carousel ` +
+    `may hold ${megabytes(TOGETHER_MOST)}. The largest is ${shown(cut(most.name, 120))} with ${megabytes(most.size)}. Give photos as JPEG, smaller pictures, or fewer of them`;
+}
+
+// What withPage() fails with where a picture takes longer than it may, and what is said of
+// it then: which one it is, and nothing of the computer, on which it would be late again.
+const LATE = Symbol("late");
+const tooSlow = (type) => (type === "svg" ? "takes too long to draw; export it as PNG" : "takes too long to open; give a smaller one");
+
+// Runs `work` on a page with one file beside it, for `time` ms. A page that is late may go
+// on drawing whatever it is told, and is not waited for: the run ends, and Chrome with it.
+async function withPage(browser, bytes, mime, time, work) {
   const page = await browser.openPage(PAGE, { width: 320, height: 320, files: { in: { bytes, mime } } });
+  let timer = null;
+  let late = false;
+  const end = new Promise((resolve, reject) => {
+    timer = setTimeout(() => {
+      late = true;
+      reject(LATE);
+    }, time);
+  });
   try {
-    return await work((name, value) => page.evaluate(`${name}(${JSON.stringify(value)})`, PREPARE));
+    // Chrome's own bound comes later than this one, whose words name the picture.
+    return await Promise.race([work((name, value) => page.evaluate(`${name}(${JSON.stringify(value)})`, time + 10_000)), end]);
   } finally {
-    await page.close();
+    clearTimeout(timer);
+    const closed = page.close();
+    if (!late) await closed;
   }
 }
 
 // One picture: { picture }, or { wrong }, the end of the sentence that begins with its
-// name.
-async function ready(browser, { named: name, file, type, fill, kept }, taken) {
+// name, and for an .svg how many `parts` are drawn of it.
+async function ready(browser, { named: name, file, type, fill, kept }, taken, times) {
   const bytes = readBytes(file, type === "svg" ? SVG_MOST : BYTES_MOST, "a picture", { again: true });
   const { mime, ending } = KINDS[type];
   const into = (end) => `source/pictures/${cleanName(kept ? path.basename(kept.file) : name, { ending: end, taken })}`;
@@ -365,14 +463,15 @@ async function ready(browser, { named: name, file, type, fill, kept }, taken) {
   // One of the earlier carousel is taken as it is, byte for byte, so that its slide
   // comes out the same. The file is asked once more here for what carousel.json says.
   if (kept && sha256 !== kept.sha256) return { wrong: "is not the file the earlier carousel wrote any more; give the picture itself" };
-  return withPage(browser, bytes, mime, async (ask) => {
+  return withPage(browser, bytes, mime, type === "svg" ? times.svg : times.picture, async (ask) => {
     if (type === "svg") {
-      const size = await judgeSvg(ask);
+      const { parts, ...size } = await judgeSvg(ask);
       if (size.why) return { wrong: size.why };
       const seen = await ask("look", sidesOf(size));
       if (seen.refused) return { wrong: "is no picture Chrome can draw; export it as PNG" };
       const { edge, flat, solid, sides, clear } = seen;
       return {
+        parts,
         picture: {
           named: name, file: into(ending), type, mime, bytes, ...size, own: { sha256: kept ? kept.own.sha256 : sha256, ...size }, edge,
           flat, solid, sides, clear, moving: false,
@@ -408,7 +507,7 @@ function sidesOf({ width, height }) {
   return { width: Math.max(1, Math.round(width * share)), height: Math.max(1, Math.round(height * share)) };
 }
 
-// { width, height } of an .svg, or { why } it is not drawn. The pictures of pixels in
+// { width, height, parts } of an .svg, or { why } it is not drawn. The pictures of pixels in
 // it are told here as any other is.
 async function judgeSvg(ask) {
   const { inside = [], ...told } = await ask("judge", { most: SVG_PARTS });
@@ -427,18 +526,23 @@ async function judgeSvg(ask) {
 // The logo's files as the look gets them, each with its size and its parts, or null
 // where none is left. An .svg of a brand folder that no slide can have gives way to
 // the .png beside it, which carries its own ground; one given by hand is a fault.
-async function readyLogo(browser, brand, faults, notes) {
+async function readyLogo(browser, brand, faults, notes, times) {
   if (!brand || !brand.logo) return null;
   const files = [];
   const left = [];
   const swapped = [];
+  const seen = (logo) => seenLogo(browser, logo, times).catch((err) => {
+    if (err !== LATE) throw err;
+    const [the, words] = brand.logoFile ? ["The logo", tooSlow(logo.type)] : ["The brand's logo", "takes too long to draw; give another file as logo, such as a PNG of it"];
+    throw new Faults([...faults, fault(`${the} ${shown(cut(logo.named, 120))} ${words}`)]);
+  });
   for (const logo of brand.logo.files) {
-    const got = await seenLogo(browser, logo);
+    const got = await seen(logo);
     if (!got.why) files.push(got.file);
     else if (brand.logoFile) {
       faults.push(fault(`The logo ${shown(cut(logo.named, 120))} ${got.why}`));
     } else {
-      const other = logo.instead && (await seenLogo(browser, logo.instead));
+      const other = logo.instead && (await seen(logo.instead));
       if (other && !other.why) {
         files.push(other.file);
         swapped.push({ logo, why: got.why });
@@ -464,13 +568,15 @@ async function readyLogo(browser, brand, faults, notes) {
   return files.length ? { files } : null;
 }
 
-async function seenLogo(browser, { file, type, mime, bytes, ground }) {
+async function seenLogo(browser, { file, type, mime, bytes, ground }, times) {
   const sides = type === "png" ? measure(bytes, type) : null;
   if (type === "png" && !sides) return { why: "is cut off" };
   if (sides && tooLarge(sides)) return { why: `has ${tooLarge(sides)}; give a smaller one` };
-  return withPage(browser, bytes, mime, async (ask) => {
+  return withPage(browser, bytes, mime, type === "svg" ? times.svg : times.picture, async (ask) => {
     const size = sides ? { width: sides.width, height: sides.height } : await judgeSvg(ask);
     if (size.why) return size;
+    // Every slide draws it, and judge() asks this of its own parts, without those of an .svg in it.
+    if (size.parts > SVG_PARTS) return { why: `comes to more than ${grouped(SVG_PARTS)} parts once all its copies (use) are drawn; export it as PNG` };
     const seen = await ask("parts", size);
     if (seen.refused) return { why: "is cut off or no picture Chrome can draw" };
     if (!seen.parts.length) return { why: "shows nothing" };
@@ -478,4 +584,6 @@ async function seenLogo(browser, { file, type, mime, bytes, ground }) {
   });
 }
 
-module.exports = { BYTES_MOST, SVG_MOST, findPictures, preparePictures };
+module.exports = {
+  BYTES_MOST, SVG_MOST, SVG_PARTS, TOGETHER_MOST, SVG_TOGETHER_MOST, SVG_PARTS_TOGETHER, PICTURE_TIME, SVG_TIME, findPictures, preparePictures,
+};

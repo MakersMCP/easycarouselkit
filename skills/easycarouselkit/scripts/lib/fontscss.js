@@ -12,6 +12,7 @@ const { named, readText, readJson } = require("./files");
 const { refusal } = require("./faults");
 const { fontKind } = require("./fontfile");
 const { VALUES } = require("./call");
+const { NO_FONTS } = require("./paths");
 const { UNSHOWN } = require("./unseen");
 
 // The most a fonts.css or a fonts.json holds.
@@ -286,9 +287,7 @@ function readFontsCss(given) {
   );
   const blocks = cssBlocks(readText(file, TEXT_MOST, "a fonts.css"));
   const rules = blocks.filter((block) => /^@font-face$/i.test(block.prelude)).slice(0, FACES_MOST);
-  if (file === given && !rules.length && path.basename(given) !== "fonts.css") throw refusal(
-    `${named(given)} is neither a font folder nor its fonts.css; give the folder easyfontkit made`,
-  );
+  if (file === given && !rules.length && path.basename(given) !== "fonts.css") throw refusal(NO_FONTS(given));
   const dir = path.dirname(path.resolve(file));
   const faces = [];
   const missing = new Set();

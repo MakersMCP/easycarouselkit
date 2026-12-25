@@ -197,9 +197,10 @@ async function parts({ width, height }) {
 
 // ─── an .svg ──────────────────────────────────────────────────────────────
 
-// Reads an .svg and draws nothing: { width, height, inside }, the pictures of pixels
-// it holds as base64, or { why }, what in it no slide can have, as the end of the
-// sentence "mark.svg ...". `most` elements at most once its `use` are followed.
+// Reads an .svg and draws nothing: { width, height, parts, inside }, how many elements are
+// drawn of it, those of an .svg in it too, and the pictures of pixels it holds as base64,
+// or { why }, what in it no slide can have, as the end of the sentence "mark.svg ...".
+// `most` elements at most once its `use` are followed.
 async function judge({ most }) {
   return judged(await (await given()).text(), most, 0);
 }
@@ -215,6 +216,8 @@ function judged(text, most, depth) {
   }
   const all = [root, ...root.querySelectorAll("*")];
   const inside = [];
+  // How many parts an element draws beside itself, of an .svg in it or in its style.
+  const nested = new Map();
   const outside = { why: "names a file outside itself, which no slide loads; put it into the .svg, or export it as PNG" };
   const moves = { why: "moves, and a slide stands still; give it without its animation, or as PNG" };
 
@@ -237,21 +240,26 @@ function judged(text, most, depth) {
     }
     const moving = /^(?:animate|animateColor|animateMotion|animateTransform|set)$/.test(name);
     if (moving || (element.style && names(element.style.animationName))) return moves;
-    for (const { localName, value } of element.attributes) {
+    for (const { localName, name: written, value } of element.attributes) {
       const texts = localName === "href" || localName === "src"
         ? (name === "a" ? [] : [value.trim()])
         : addresses(localName === "style" ? plainCss(value) : value);
       for (const address of texts) {
         const held = holds(address, name === "use" ? "nothing" : "image");
         if (!held) return outside;
+        // Of an href and an xlink:href Chrome draws the first alone, and some programs write both.
+        const second = localName === "href" && written !== "href" && element.hasAttribute("href");
+        if (held.parts && !second) nested.set(element, (nested.get(element) || 0) + held.parts);
         if (held.why || held.base64) inside.push(held);
       }
     }
   }
+  const styled = new Map();
   for (const css of sheets) {
     for (const address of addresses(css)) {
       const held = holds(address, "font");
       if (!held) return outside;
+      if (held.parts) styled.set(address, held.parts);
       if (held.why || held.base64) inside.push(held);
     }
   }
@@ -259,7 +267,8 @@ function judged(text, most, depth) {
   if (wrong) return wrong;
 
   const bound = String(most).replace(/\B(?=(\d{3})+$)/g, ",");
-  if (all.length > most || drawnElements(doc, root) > most) {
+  const drawn = all.length > most ? all.length : drawnElements(doc, root);
+  if (drawn > most) {
     return { why: `comes to more than ${bound} parts once all its copies (use) are drawn; export it as PNG` };
   }
   if (withoutFont(all, rules)) {
@@ -275,7 +284,14 @@ function judged(text, most, depth) {
   if (Math.max(width / height, height / width) > 20) {
     return { why: "is more than 20 times as long on one side as on the other; cut it to what it shows" };
   }
-  return { width, height, inside: inside.map((one) => one.base64) };
+  if (styled.size) for (const rule of rules) {
+    if (!(rule instanceof CSSStyleRule)) continue;
+    const texts = [...rule.style.cssText.matchAll(/url\("((?:[^"\\]|\\[^])*)"\)/g)].map(([, text]) => plainCss(text).trim());
+    const held = texts.reduce((sum, text) => sum + (styled.get(text) || 0), 0);
+    if (held) for (const element of all) if (element.matches(rule.selectorText)) nested.set(element, (nested.get(element) || 0) + held);
+  }
+  const parts = nested.size ? drawnElements(doc, root, nested) : drawn;
+  return { width, height, parts, inside: inside.map((one) => one.base64) };
 
   // Whether a name of an animation is one: none is no name.
   function names(value) {
@@ -304,7 +320,7 @@ function judged(text, most, depth) {
     const got = judged(new TextDecoder().decode(Uint8Array.from(content, (c) => c.charCodeAt(0))), most, depth + 1);
     if (got.why) return { why: `holds an .svg that ${got.why}` };
     inside.push(...got.inside.map((each) => ({ base64: each })));
-    return {};
+    return { parts: got.parts };
   }
 }
 
@@ -346,7 +362,8 @@ function pixels(value) {
 // How many elements are drawn once every `use` stands for what it names: 1,074 bytes
 // of them, each naming ten of the next, took 1.1 GB. Counted from the leaves up, each
 // element once; one that names what it stands in is not followed, as Chrome does not.
-function drawnElements(doc, root) {
+// `nested` has what an element holds beside itself, as an .svg in it.
+function drawnElements(doc, root, nested = new Map()) {
   const total = new Map();
   const stack = [[root, false]];
   const open = new Set();
@@ -361,7 +378,7 @@ function drawnElements(doc, root) {
     const [element, left] = stack.pop();
     if (left) {
       open.delete(element);
-      total.set(element, partsOf(element).reduce((sum, part) => sum + (total.get(part) || 0), 1));
+      total.set(element, partsOf(element).reduce((sum, part) => sum + (total.get(part) || 0), 1 + (nested.get(element) || 0)));
     } else if (!total.has(element) && !open.has(element)) {
       open.add(element);
       stack.push([element, true]);

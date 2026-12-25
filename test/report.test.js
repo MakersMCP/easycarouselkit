@@ -255,6 +255,19 @@ test("CAROUSEL.md of a call that came through stdin names no folder and no comma
   assert.ok(byHand.includes('"carousel":"/srv/jobs/8c1f/easycarouselkit"') && byHand.includes("--params-once"));
 });
 
+// A folder made with "out": "deck.pdf" has a name by which `carousel` is taken for another file.
+test("the next call told in the answer and in CAROUSEL.md is one the kit takes, whatever the folder is called", () => {
+  const { build, readObject } = require("../skills/easycarouselkit/scripts/easycarouselkit.js");
+  const made = facts(done("# 31 litres", { pdf: "none" }));
+  for (const [dir, carousel] of [["deck.pdf", "deck.pdf/"], ["/a/site.html", "/a/site.html/"], ["posts-1.2", "posts-1.2"], ["out", "out"]]) {
+    const told = { ...TOLD, dir, next: "next" };
+    for (const text of [summary(made, told), summary(made, { ...told, piped: true }), carouselMarkdown(made, told)]) {
+      const call = JSON.parse(/\{"carousel":.*?\}/.exec(text)[0]);
+      assert.equal(build(readObject({ ...call, outline: "# 31 litres" })).carousel, carousel);
+    }
+  }
+});
+
 test("a single card, more slides than a place takes, several sheets and a folder given by hand each change their line", () => {
   const card = summary(facts(done("# 31 litres", { pdf: "none" })), { ...TOLD, next: "out-2", dir: "out" });
   assert.match(card, /^1 slide of 1080 x 1350 in out\.\n 1 number {3}31 \| litres\n/);

@@ -14,7 +14,7 @@ const { named, digest, readBytes, readHead, readJson, readText } = require("./fi
 const { refusal } = require("./faults");
 const { factOf, object, own, textOf } = require("./fontscss");
 const { KINDS, SLIDES } = require("./outline");
-const { NAME_MOST } = require("./paths");
+const { NAME_MOST, NO_CAROUSEL } = require("./paths");
 const { kindOf } = require("./picturefile");
 const { UNSHOWN } = require("./unseen");
 const version = require("./version");
@@ -56,7 +56,7 @@ function folderOf(given) {
   const stat = fs.statSync(given, { throwIfNoEntry: false });
   if (!stat) throw refusal(`There is no earlier carousel ${named(given)}; ${ask}`);
   if (!stat.isDirectory()) {
-    if (path.basename(given) !== "carousel.json") throw refusal(`${named(given)} is no earlier carousel; ${ask}, or its carousel.json`);
+    if (path.basename(given) !== "carousel.json") throw refusal(NO_CAROUSEL(given));
     return path.dirname(path.resolve(given));
   }
   if (!fs.lstatSync(path.join(given, "carousel.json"), { throwIfNoEntry: false })) throw refusal(

@@ -16,6 +16,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { cut } = require("./params");
+const { named } = require("./files");
 
 const PATH_MOST = 4095;
 // The most characters of a name given in a path.
@@ -59,9 +60,34 @@ const tooLong = (label, value, bound) => (bytes(value) > bound.most ? pastBound(
 const ADDRESS = /^[a-z][a-z0-9+.-]*:\/\//i;
 const INSTEAD = { "--brand": "make a brand folder from that site with easybrandkit first", "--fonts": "make a font folder from that site with easyfontkit first" };
 
+// What a run says of a file that is no carousel and of one that is no font folder.
+const NO_CAROUSEL = (file) => `${named(file)} is no earlier carousel; give the folder easycarouselkit made, or its carousel.json`;
+const NO_FONTS = (file) => `${named(file)} is neither a font folder nor its fonts.css; give the folder easyfontkit made`;
+
+// Files whose names give them away as those, told here in the same words: before any
+// work, and where a call is judged before a job is made of it, before that job. Any
+// other name, as my.carousel or posts-1.2, can be a folder's.
+const OTHER_FILES = {
+  "--carousel": { words: NO_CAROUSEL, is: (name) => name !== "carousel.json" && /.\.(?:md|json|pdf|png|jpe?g|webp|svg|zip|html|css|txt)$/i.test(name) },
+  "--fonts": { words: NO_FONTS, is: (name) => /.\.(?:json|zip|woff2?|ttf|otf)$/i.test(name) },
+};
+// The last name of a path, of a link without its host, or of an earlier job's file as
+// job:<id>/<path>: what stands behind a ? or a # is no part of the name in these two.
+function lastName(value) {
+  const link = ADDRESS.test(value) || value.startsWith("job:");
+  const own = link ? value.replace(/[?#][^]*$/, "").replace(/^(?:[^/:]+:\/\/[^/]*|job:[^/]*)/, "") : value;
+  return own.split(/[\\/]/).pop();
+}
+
+// The folder a run wrote as the next call gives it: one called deck.pdf is told from a file
+// by the slash behind it.
+const asCarousel = (dir) => (OTHER_FILES["--carousel"].is(lastName(dir)) ? `${dir}/` : dir);
+
 function refusal(label, value, bound) {
   const early = tooLong(label, value, bound);
   if (early) return early;
+  const other = OTHER_FILES[label];
+  if (other && other.is(lastName(value))) return other.words(value);
   if (!bound.makes && ADDRESS.test(value)) return `${label} takes ${bound.what} of this computer, and easycarouselkit loads nothing from an address: ${INSTEAD[label] || "save it first and give its path"}, not ${cut(value)}`;
   // A name ends at the system's own separator: on Linux and macOS a \ is a letter
   // of it.
@@ -214,4 +240,4 @@ function cleanName(file, { ending = path.extname(file), taken = new Set() } = {}
   }
 }
 
-module.exports = { PATH_MOST, NAME_MOST, MADE_MOST, WORK_NAME, OUT_ROOM, BOUNDS, ADDRESS, tooLong, givenRefusal, startRefusal, diskRefusal, defaultRefusal, slug, defaultName, cleanName };
+module.exports = { PATH_MOST, NAME_MOST, MADE_MOST, WORK_NAME, OUT_ROOM, BOUNDS, ADDRESS, NO_CAROUSEL, NO_FONTS, asCarousel, tooLong, givenRefusal, startRefusal, diskRefusal, defaultRefusal, slug, defaultName, cleanName };

@@ -41,6 +41,19 @@ const REFUSALS = [
     /^--out takes a folder whose whole path is at most \d+ bytes, as a run makes files up to \d+ bytes deeper in it/,
   ],
   [{ carousel: "c".repeat(300) }, /^--carousel holds a name of 300 characters/],
+  // A file whose name says that it is another one, before a folder or a job is made for it.
+  ...["outline.md", "old/sheet.JPG", "Carousel.json", "old\\carousel.pdf", "a.jpeg", "a.png", "a.webp", "a.svg", "a.zip", "a.html", "a.css", "a.txt"].map((name) => [
+    { carousel: name }, `${name} is no earlier carousel; give the folder easycarouselkit made, or its carousel.json`,
+  ]),
+  ...["fonts.json", "in/Kit.ZIP", "Inter.woff2", "Inter.woff", "Inter.ttf", "Inter.otf"].map((name) => [
+    { outline: "a.md", fonts: name }, `${name} is neither a font folder nor its fonts.css; give the folder easyfontkit made`,
+  ]),
+  // A link and a file of an earlier job by the last name in them, without what stands behind a ? or a #.
+  [{ carousel: "job:7f3a/source/outline.md" }, /^job:7f3a\/source\/outline\.md is no earlier carousel; /],
+  [{ carousel: "https://files.example/7f3a/sheet.jpg?at=1/2#carousel.json" }, /^https:\/\/files\.example.* is no earlier carousel; /],
+  [{ outline: "a.md", fonts: "https://files.example/fonts.json?a=/fonts.css" }, /^https:.* is neither a font folder nor its fonts\.css; /],
+  [{ carousel: "https://files.example/7f3a/carousel.json?a=b.md" }, /^--carousel takes an earlier carousel of this computer, /],
+  [{ outline: "a.md", fonts: "https://acme.zip" }, /: make a font folder from that site with easyfontkit first, not /],
   [{ outline: "a.md", pictures: Array(41).fill("shots") }, /^--pictures takes at most 40 places, and was given 41$/],
   [{ outline: "a.md", for: "myspace" }, `${PLACES}, not myspace`],
   [{ outline: "a.md", for: "x, constructor" }, `${PLACES}, not constructor`],
@@ -93,6 +106,13 @@ const TAKEN = [
     { carousel: "old", outline: "new.md", brand: "acme", fonts: "faces", out: "next" },
     { carousel: "old", outline: { file: "new.md" }, brand: "acme", fonts: "faces", out: "next" },
   ],
+  // A folder may have a dot in its name, and one written with a slash at its end is a folder.
+  ...["my.carousel", "posts-1.2", "carousel.json", "old/carousel.json", "old.md/", "a.md/2", "md", ".json", "x.markdown", "posts.md?2", "job:7f3a/carousel.json", "job:7f3a", "job:7f3a/posts?a.md"].map((name) => [
+    { carousel: name }, { carousel: name },
+  ]),
+  ...["faces", "fonts.css", "inter.4", "fonts.json/", "kit.woff2.d", "job:7f3a/fonts.css#a.json"].map((name) => [
+    { outline: "a.md", fonts: name }, { outline: { file: "a.md" }, fonts: name },
+  ]),
   [{ outline: "a.md", pictures: "shots" }, { outline: { file: "a.md" }, pictures: ["shots"] }],
   [{ outline: "a.md", pictures: ["shots, old", "more"] }, { outline: { file: "a.md" }, pictures: ["shots, old", "more"] }],
   [{ outline: "a.md", for: "LinkedIn, tiktok,linkedin" }, { outline: { file: "a.md" }, given: { for: ["linkedin", "tiktok"] } }],
