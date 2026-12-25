@@ -10,7 +10,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { dir, CLI, LIB } = require("./helpers");
 const folder = require(path.join(LIB, "folder"));
 const { WORK_NAME } = require(path.join(LIB, "paths"));
@@ -333,6 +333,31 @@ test("a folder another run is writing to is refused, and what a killed run left 
     left(`odd-${owner.length}`, owner);
     assert.throws(() => folder.choose(`odd-${owner.length}`), /holds \.easycarouselkit-work already/, owner.slice(0, 9));
   }
+});
+
+// A process that has ended and that nobody took up, so its number still
+// answers, as in many a container: what the shell turns into never asks for
+// the child it started. Beside it one that runs.
+async function untaken(t) {
+  const keeper = spawn("/bin/sh", ["-c", "sleep 0 & echo $!; exec sleep 60"], { stdio: ["ignore", "pipe", "ignore"] });
+  t.after(() => keeper.kill("SIGKILL"));
+  const pid = Number(await new Promise((resolve) => keeper.stdout.once("data", resolve)));
+  const state = () => /\) (\S)/.exec(fs.readFileSync(`/proc/${pid}/stat`, "latin1"))[1];
+  for (const began = Date.now(); state() !== "Z"; await new Promise((resolve) => setTimeout(resolve, 5))) assert.ok(Date.now() - began < 40_000, `the child is ${state()}`);
+  process.kill(pid, 0);
+  return { ended: pid, runs: keeper.pid };
+}
+
+test("a run that was killed is over where no process takes it up, though its number still answers", { skip: process.platform !== "linux" && "reads /proc", timeout: 60_000 }, async (t) => {
+  const { ended, runs } = await untaken(t);
+  const owner = (pid) => ({ pid, host: os.hostname(), started: new Date().toISOString() });
+  left("untaken", owner(runs));
+  assert.throws(() => folder.choose("untaken"), /^Faults: Another easycarouselkit run is writing to untaken/);
+  fs.writeFileSync(path.join("untaken", WORK_NAME, "owner.json"), JSON.stringify(owner(ended)));
+  const next = folder.begin(folder.choose("untaken"));
+  next.write("01.png", "one");
+  folder.finish(next);
+  assert.deepEqual(all("untaken"), ["01.png"]);
 });
 
 test("a killed run's folder with something in it no run made stays with it, and the refusal says so", () => {

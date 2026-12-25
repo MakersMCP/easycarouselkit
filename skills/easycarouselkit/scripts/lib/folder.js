@@ -164,6 +164,18 @@ function ownerOf(hidden) {
   }
 }
 
+// Whether a process has ended and only its number is left, as nobody took it
+// up: the first process of many a container never does, so a run killed there
+// answered for good, and its folder counted as live for a day.
+function onlyNumber(pid) {
+  try {
+    const stat = fs.readFileSync(`/proc/${pid}/stat`, "latin1");
+    return "ZX".includes(stat[stat.lastIndexOf(")") + 2]);
+  } catch {
+    return false;
+  }
+}
+
 // Whether the run that owns a hidden folder is still going: its process is alive on
 // this computer. A run on another one, or in another container, cannot be asked, so
 // its folder counts as live for a day.
@@ -172,7 +184,7 @@ function isLive(owner) {
   if (owner.host !== os.hostname()) return true;
   try {
     process.kill(owner.pid, 0);
-    return true;
+    return !onlyNumber(owner.pid);
   } catch (err) {
     return err.code === "EPERM";
   }
