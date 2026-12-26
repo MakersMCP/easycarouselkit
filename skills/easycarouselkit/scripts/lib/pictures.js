@@ -197,7 +197,7 @@ function findPictures(slides, { places, earlier = null }) {
   // passes in silence.
   const first = openPlaces(places.first, faults);
   if (!wanted.length) {
-    if (places.first.length) notes.push(unusedNote([...first.files.values()]));
+    if (places.first.length && !places.beside) notes.push(unusedNote([...first.files.values()]));
     return { faults, notes, files };
   }
   const last = places.last === null ? { finders: [] } : openPlaces([places.last], faults);

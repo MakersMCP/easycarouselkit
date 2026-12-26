@@ -311,11 +311,11 @@ function logoOf(call, given, earlier) {
 }
 
 // Where the pictures are looked for: in the places given, else beside the outline's
-// file. A text's own place, the folder the run starts in, comes after an earlier
-// carousel's pictures, which `last` says.
+// file, a folder nobody gave, which `beside` says. A text's own place, the folder the
+// run starts in, comes after an earlier carousel's pictures, which `last` says.
 function placesOf(call) {
   if (call.pictures) return { first: call.pictures, last: null };
-  if (call.outline && call.outline.file !== undefined) return { first: [path.dirname(call.outline.file)], last: null };
+  if (call.outline && call.outline.file !== undefined) return { first: [path.dirname(call.outline.file)], last: null, beside: true };
   return { first: [], last: call.outline ? "." : null };
 }
 
