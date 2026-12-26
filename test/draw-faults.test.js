@@ -139,5 +139,7 @@ test("letters of another script stand behind the brand's own font, and behind th
     await slidesDrawn(jobOf("# الماء 水漏れを", { brand: { fonts: fontsOf(faces) }, lang: "ar", dir: "rtl" }), look);
   }
   assert.match(stands[0], /^"Noto Sans Arabic".*"Noto Sans CJK JP".*, system-ui$/);
-  assert.match(stands[1], /^system-ui, "Noto Sans Arabic".*"Noto Sans CJK JP"/);
+  // The Japanese families stand before the system's where its first font is one of them.
+  assert.match(stands[1], /^(?:"Noto Sans CJK JP".*, )?system-ui, "Noto Sans Arabic"/);
+  assert.match(stands[1], /"Noto Sans CJK JP"/);
 });
