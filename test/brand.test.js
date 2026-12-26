@@ -226,6 +226,8 @@ test("values that are no colors are left out and counted, and members of other k
   assert.deepEqual([odd.name, odd.colors, odd.color, odd.logo, odd.fonts.from], ["", [], null, null, "system"]);
   // What no screen shows does not get into a name.
   assert.equal(read({ brand: folder({ "brand.json": { name: "Ac\u202eme\n Inc" } }) }).name, "Ac me Inc");
+  // A sign with a stroke that is written as two characters is the one that it is too.
+  assert.equal(read({ brand: folder({ "brand.json": { name: "Mind =\u0338 Machine" } }) }).name, "Mind ≠ Machine");
 });
 
 test("the color of the slides is the brand's first that is one, by where the page has it: no gray, no near black, not the page's own ground", () => {

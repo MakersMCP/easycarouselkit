@@ -22,7 +22,10 @@ const WHOLE_MONO = ['"Noto Sans Mono"', '"DejaVu Sans Mono"', '"Liberation Mono"
 
 // The kit's own names for the faces that draw signs such as ≠, and nothing else, where the font of
 // the words sets their stroke beside them (accents.js).
-const SIGNS = { words: '"easycarouselkit signs"', commands: '"easycarouselkit signs in code"' };
+const SIGNS = {
+  words: '"easycarouselkit signs"', titles: '"easycarouselkit signs in titles"', name: '"easycarouselkit signs of the name"',
+  commands: '"easycarouselkit signs in code"',
+};
 
 // By script, each with those of Linux, macOS and Windows; those of an outline's scripts are
 // named. All but Armenian, Georgian and Ethiopic are easycaptionkit's, as is the reason: letters
@@ -75,6 +78,14 @@ function standFor(texts, lang) {
   return scripts.flatMap((script) => SCRIPT_FAMILIES[script] || []);
 }
 
+// The kit's own face for signs where a list of families begins with it, else "", and the rest of
+// that list: the font the words ask for goes between the two, as it can be the one that sets the
+// stroke beside a sign.
+function partedSigns(stand) {
+  const face = Object.values(SIGNS).find((one) => stand.startsWith(`${one}, `));
+  return face ? [face, stand.slice(face.length + 2)] : ["", stand];
+}
+
 // ─── the order they come in ───────────────────────────────────────────────
 
 // The families behind a font of the brand's, as a list. The computer's first font is named
@@ -95,4 +106,4 @@ function behind(others, { files, whole = null, cjkFirst = false }) {
   return [...mending, ...first, "system-ui", ...rest];
 }
 
-module.exports = { GENERAL, SCRIPT_FAMILIES, SIGNS, WHOLE, WHOLE_MONO, behind, cjkOf, standFor };
+module.exports = { GENERAL, SCRIPT_FAMILIES, SIGNS, WHOLE, WHOLE_MONO, behind, cjkOf, partedSigns, standFor };

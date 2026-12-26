@@ -24,7 +24,7 @@ const { findProgram, wholePath } = require("./program");
 const { trackFolder, untrackFolder, removeFolder } = require("./running");
 const { makeTemp, isOurs, forgetTemp } = require("./temp");
 const { GENERAL } = require("./stand");
-const { grouped, list, shown } = require("./text");
+const { grouped, list, shown, struckWhole } = require("./text");
 const { UNSHOWN } = require("./unseen");
 
 // What brand.json or _brand.yml may hold.
@@ -597,7 +597,7 @@ function readBrand({ brand = null, fonts = null, logo = null, given = {}, earlie
     keep.push({ file: marks[0].file, bytes: marks[0].bytes });
   }
   return {
-    name: factOf(own(json, "name"), 100) || factOf(yml.get("meta.name"), 100),
+    name: struckWhole(factOf(own(json, "name"), 100) || factOf(yml.get("meta.name"), 100)),
     ground,
     ink,
     ...(home ? { home } : {}),

@@ -30,6 +30,10 @@ function wordsIn(text) {
   return words.map((part) => ({ word: part.segment, at: part.index }));
 }
 
+// A sign with a stroke through it that is written as two characters, > and the stroke, as the one
+// character that it is too, ≯: by that one the font that draws it is chosen (accents.js).
+const struckWhole = (text) => text.replace(/.\u0338/gsu, (two) => two.normalize("NFC"));
+
 // Characters only Traditional Chinese writes, and their Simplified forms.
 const TRADITIONAL = /[這個們來時會為國說學對開關從東動發經過還進樣點實麼現間長書車門見話讓頭]/gu;
 const SIMPLIFIED = /[这个们来时会为国说学对开关从东动发经过还进样点实么现间长书车门见话让头]/gu;
@@ -128,4 +132,4 @@ const grouped = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
 // "1 slide", "8 slides".
 const count = (n, one, many = `${one}s`) => `${grouped(n)} ${n === 1 ? one : many}`;
 
-module.exports = { clusters, wordsIn, cjkLanguage, arabicIn, scriptsIn, direction, shown, toJson, terminal, list, grouped, count };
+module.exports = { clusters, wordsIn, struckWhole, cjkLanguage, arabicIn, scriptsIn, direction, shown, toJson, terminal, list, grouped, count };

@@ -8,10 +8,10 @@
 //   css                                 the one style sheet of all of them
 //
 // slide    a Slide of outline.js, as it is
-// brand    a Brand of brand.js, turned by look.js, with four members more: `stand`, the CSS
-//          names of the fonts behind its own, the computer's among them; `named`, those behind it
-//          in the brand's name, where they are others; `mono`, those for commands;
-//          `logo`, each of its files with `src`, its name beside the page
+// brand    a Brand of brand.js, turned by look.js, with five members more: `stand`, the CSS
+//          names of the fonts behind its own, the computer's among them; `titled` and `named`,
+//          those in titles and in the brand's name, where they are others; `mono`, those for
+//          commands; `logo`, each of its files with `src`, its name beside the page
 // set      { shape: "4:5", width: 1080, height: 1350, sign: "@acme" | null, lang, dir }
 // picture  gives for a name of the outline the Prepared of pictures.js, with `src`
 //
@@ -30,6 +30,7 @@
 
 const { note } = require("./faults");
 const { fieldsOf, shows, logoOn } = require("./look");
+const { partedSigns } = require("./stand");
 
 const STEP = 90; //      seams are counted in it: a slide is 12 wide, and 15 high at 4:5
 const COVERED = 422; //  what TikTok lays over the foot of a 9:16 slide
@@ -76,10 +77,11 @@ const forCount = (sizes, count) => sizes[Math.min(sizes.length, count) - 1];
 // A font's family in CSS. A general name such as system-ui stands without quotes, any other
 // as a string of CSS, whatever its letters are. The computer's own font has its place in
 // `stand`, as another can go before it (accents.js).
-function family(name, stand) {
+function family(name, stand = "") {
   const escaped = (sign) => `\\${sign.codePointAt(0).toString(16)} `;
   const own = /^[a-z-]+$/.test(name) ? name : `'${name.replace(/[^\p{L}\p{N} ._-]/gu, escaped)}'`;
-  return [stand && name === "system-ui" ? "" : own, stand, "sans-serif"].filter(Boolean).join(", ");
+  const [signs, others] = partedSigns(stand);
+  return [signs, stand && name === "system-ui" ? "" : own, others, "sans-serif"].filter(Boolean).join(", ");
 }
 
 // ─── what the kinds of slides are made of ─────────────────────────────────
@@ -184,7 +186,7 @@ function partsOf(slide, brand, set, picture) {
     const { title, body } = brand.fonts;
     const all = {
       ground: G, strip: `${STRIP}px`,
-      title: family(title.family, brand.stand), "title-weight": title.weight,
+      title: family(title.family, brand.titled || brand.stand), "title-weight": title.weight,
       "title-stretch": title.stretch || "100%", "title-space": title.space || "0",
       name: family(title.family, brand.named || brand.stand),
       body: family(body.family, brand.stand), "body-weight": body.weight, strong: body.strong, mono: brand.mono || "monospace",

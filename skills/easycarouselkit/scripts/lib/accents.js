@@ -27,6 +27,11 @@ const alphabetIn = (texts) => signsOf(texts).filter(isSpelledWith);
 const struckIn = (texts) => signsOf(texts).filter((sign) => [...sign].length === 1 && sign.normalize("NFD").includes(STROKE));
 const hasMore = (letters) => letters.some((letter) => /[^a-z]/i.test(letter));
 
+// Those signs that are the mirror image of one another, two by two: between words from right to
+// left Chrome draws the other one, of a font that has it.
+const MIRRORED = "∉∌∤⫮≮≯≰≱≴≵≸≹⊀⊁⊄⊅⊈⊉⋠⋡⋢⋣⋪⋫⋬⋭";
+const mirrorOf = (sign) => (MIRRORED.includes(sign) ? MIRRORED[MIRRORED.indexOf(sign) ^ 1] : "");
+
 // ─── in the page ──────────────────────────────────────────────────────────
 
 // One line of the same letters in each of these styles, and nothing else.
@@ -41,20 +46,22 @@ function writeLetters(styles, letters) {
 // font that has the letter and the accent and no place for it draws the accent 0.37 to 0.74 of
 // the letters' height to the right; no accent in its place comes over 0.23. The caron of d, l
 // and t stands beside them by right. Of a sign with a stroke it is told from .1 on, as that is
-// asked only where the stroke is a piece of its own.
+// asked only where the stroke is a piece of its own. The plain sign can come from another font
+// there, a wider one, so a stroke that reaches out of the sign's own room is told too.
 function writeAccents(asked) {
   const pen = penFor(languageHere());
   const reach = (text) => {
-    const { actualBoundingBoxLeft, actualBoundingBoxRight } = pen.measureText(text);
-    return [actualBoundingBoxLeft, actualBoundingBoxRight];
+    const { actualBoundingBoxLeft, actualBoundingBoxRight, width } = pen.measureText(text);
+    return [actualBoundingBoxLeft, actualBoundingBoxRight, width];
   };
   const isBeside = (letter) => {
     const [bare, ...marks] = letter.normalize("NFD");
     const struck = marks.includes("\u0338");
     if (!struck && !marks.some((one) => one >= "\u0300" && one <= "\u030c")) return false;
     if (marks.includes("\u030c") && "dltL".includes(bare)) return false;
-    const [[left, right], [from, to]] = [reach(letter), reach(bare)];
-    return right - to - (left - from) > (struck ? 0.1 : 0.3) * 100;
+    const [[left, right, width], [from, to]] = [reach(letter), reach(bare)];
+    const further = right - to - (left - from);
+    return struck ? Math.max(further, right - width) > 0.1 * 100 : further > 0.3 * 100;
   };
   const lines = asked.map(({ font, letters }) => Object.assign(document.createElement("p"), { textContent: letters.join(""), style: `font:${font}` }));
   document.body.replaceChildren(...lines);
@@ -64,6 +71,25 @@ function writeAccents(asked) {
     pen.font = font;
     return letters.filter(isBeside);
   });
+}
+
+// Whether each of these fonts, called by its PostScript name, has the sign itself. One that makes
+// it of two pieces, or that Chrome drew a box with, is no help: a face for the sign alone has none
+// of its pieces.
+function haveSigns(asked, probes) {
+  const pen = penFor(languageHere());
+  return Promise.all(asked.map(async ({ bare, sign, font }, at) => {
+    const name = `easycarouselkit try ${at}`;
+    const face = new FontFace(name, `local(${JSON.stringify(font)})`, { unicodeRange: `U+${sign.codePointAt(0).toString(16)}` });
+    if (!(await face.load().then(() => true, () => false))) return false;
+    document.fonts.add(face);
+    const [one, other] = probes.map((probe) => {
+      pen.font = `${bare}"${name}", "${probe}"`;
+      return pen.measureText(sign).width;
+    });
+    document.fonts.delete(face);
+    return Math.abs(one - other) < 1;
+  }));
 }
 
 // ─── how letters came out ─────────────────────────────────────────────────
@@ -172,24 +198,36 @@ async function wholeFor(page, { styles, letters, rows, gives = false, listOf, fi
 
 // Signs with a stroke whose stroke comes beside them, drawn by a font that has them in one
 // piece: a face for these signs alone, called `name`, so that the words keep their own font.
-// `lists` holds the list they are drawn with now and those to try after it. Gives { css, apart }:
-// the rules of that face, "" where all signs come out well as it is, and the signs none mends.
-async function strokesFor(page, { styles, signs, name, lists }) {
-  const left = signs.length ? await leftOver(page, styles, signs) : [];
-  let open = left.flatMap(({ bare, letters }) => letters.map((sign) => ({ bare, sign })));
-  const drawn = [];
-  let broken = null;
-  for (const list of lists) {
+// `now` is the list behind the font each style asks for, which can be the one that does it, and
+// `others` are those to try. For a family that is not here Chrome takes a font of its own, once
+// the regular DejaVu Sans for bold words, so what it answers there is good only where no family of
+// the lists has the sign itself. Gives { css, apart }: the rules of that face, "" where all signs
+// come out well as it is, and the signs none mends.
+async function strokesFor(page, { styles, signs, name, now, others }) {
+  if (!signs.length) return { css: "", apart: [] };
+  await run(page, writeLetters, styles, signs);
+  const behindOwn = ([own]) => (GENERAL.test(own) ? now : `${own}, ${now}`);
+  const asked = (await lacking(page)).flatMap(({ bare, families }) => signs.map((sign) => ({ bare, sign, first: behindOwn(families) })));
+  const linesOf = (some, listOf) => linesDrawn(page, some.map((one) => ({ font: `${one.bare}${listOf(one)}`, letters: [one.sign] })));
+  const lines = await linesOf(asked, ({ first }) => first);
+  const isApart = ({ beside, fonts }) => beside.length > 0 && fonts.reduce((sum, one) => sum + one.glyphCount, 0) > 1;
+  const withFont = (some, lines) => some.map((one, at) => ({ ...one, font: lines[at].fonts[0].postScriptName }));
+  const drawn = withFont(asked, lines).filter((_, at) => !isApart(lines[at]));
+  let open = asked.filter((_, at) => isApart(lines[at]));
+  const broken = new Set(open.map(({ sign }) => sign));
+  const isGeneral = (list) => list.split(", ").every((one) => GENERAL.test(one));
+  for (const [list, family] of [...others.map((one) => [one, !isGeneral(one) && unquoted(one)]), ...others.map((one) => [one])]) {
     if (!open.length) break;
-    const lines = await linesDrawn(page, open.map(({ bare, sign }) => ({ font: `${bare}${list}`, letters: [sign] })));
-    const isApart = ({ beside, fonts }) => beside.length > 0 && fonts.reduce((sum, one) => sum + one.glyphCount, 0) > 1;
-    open.forEach((one, at) => isApart(lines[at]) || drawn.push({ ...one, font: lines[at].fonts[0].postScriptName }));
-    open = open.filter((_, at) => isApart(lines[at]));
-    broken ??= new Set(open.map(({ sign }) => sign));
+    const lines = await linesOf(open, () => list);
+    const tried = withFont(open, lines);
+    const have = await run(page, haveSigns, tried, PROBES.map(([name]) => name));
+    const isGood = (_, at) => have[at] && (!family || lines[at].fonts[0].familyName === family);
+    drawn.push(...tried.filter(isGood));
+    open = open.filter((one, at) => !isGood(one, at));
   }
   const rules = drawn.filter(({ sign }) => broken.has(sign)).map(({ bare, sign, font }) => {
     const [, weight] = bare.split(" "); // "normal 700 normal 100px"
-    const range = `U+${sign.codePointAt(0).toString(16)}`;
+    const range = [sign, mirrorOf(sign)].filter(Boolean).map((one) => `U+${one.codePointAt(0).toString(16)}`).join();
     return `@font-face{font-family:${name};src:local(${JSON.stringify(font)});font-weight:${weight};unicode-range:${range}}`;
   });
   return { css: rules.join("\n"), apart: [...new Set(open.map(({ sign }) => sign))] };
@@ -225,9 +263,9 @@ async function fontsOfCommands(page, { commands, weight, mono, others }) {
   const found = await wholeFor(page, { styles, letters, rows: [WHOLE_MONO, WHOLE], gives, listOf });
   const list = listOf(found.whole);
   const struck = await strokesFor(page, {
-    styles, signs: struckIn(commands), name: SIGNS.commands, lists: [list.join(", "), mono.computers, ...WHOLE_MONO, ...WHOLE],
+    styles, signs: struckIn(commands), name: SIGNS.commands, now: list.join(", "), others: [mono.computers, ...WHOLE_MONO, ...WHOLE],
   });
-  return { ...found, ...struck, list: [...own, ...withFace(SIGNS.commands, struck.css, list)].join(", ") };
+  return { ...found, ...struck, list: withFace(SIGNS.commands, struck.css, [...own, ...list]).join(", ") };
 }
 
 const withFace = (face, css, list) => [...(css ? [face] : []), ...list];
@@ -245,6 +283,7 @@ function amissIn(...some) {
 // font of commands as { own, computers }: the brand's, or null, and the computer's.
 //
 //   stand    the families behind the brand's font, as CSS writes a list of them
+//   titled   the same in titles
 //   named    the same for the brand's name, which is judged by itself, as it may be on no slide
 //   mono     all families of commands
 //   css      the faces for signs with a stroke, "" where none is needed
@@ -261,7 +300,7 @@ async function standOn(browser, { texts, commands, name, lang, fonts, mono }) {
   const cjk = cjkOf(lang) || cjkLanguage(texts);
   const all = [...texts, name];
   const [han] = files ? [] : all.join("").match(/\p{Script=Han}/u) || [];
-  const isPlain = !han && !hasMore([...alphabetIn([...all, ...commands]), ...struckIn([...texts, ...commands])]);
+  const isPlain = !han && !hasMore([...alphabetIn([...all, ...commands]), ...struckIn([...all, ...commands])]);
   const { faces } = fonts;
   const page = isPlain ? null : await browser.openPage(documentOf([], { css: "", faces, lang }), { width: 320, height: 320, files: filesOf(faces) });
   try {
@@ -270,21 +309,29 @@ async function standOn(browser, { texts, commands, name, lang, fonts, mono }) {
     const styles = stylesOf(fonts);
     const words = await wholeFor(page, { styles, letters: alphabetIn(texts), rows: [WHOLE], listOf: behindIn(texts) });
     // The name is drawn as a title, in the font of the words where that draws it well.
+    const title = styles.slice(0, 1);
     const named = await wholeFor(page, {
-      styles: styles.slice(0, 1), letters: alphabetIn([name]), rows: [WHOLE], listOf: behindIn(all), first: words.whole,
+      styles: title, letters: alphabetIn([name]), rows: [WHOLE], listOf: behindIn(all), first: words.whole,
     });
-    const stand = behindIn(texts)(words.whole);
-    const struck = await strokesFor(page, {
-      styles, signs: struckIn(texts), name: SIGNS.words, lists: [stand.join(", "), "system-ui", ...WHOLE],
-    });
+    const signsOver = (list, styles, texts, face) =>
+      strokesFor(page, { styles, signs: struckIn(texts), name: face, now: list.join(", "), others: ["system-ui", ...WHOLE] });
+    const [stand, called] = [behindIn(texts)(words.whole), behindIn(all)(named.whole)];
+    // Each has a face of its own, as the title's font can have a sign whole that the other has not.
+    const inTitles = await signsOver(stand, title, texts, SIGNS.titles);
+    const inWords = await signsOver(stand, styles.slice(1), texts, SIGNS.words);
+    const inName = await signsOver(called, title, [name], SIGNS.name);
     const typed = await fontsOfCommands(page, { commands, weight: fonts.body.weight, mono, others: standFor(texts, cjk) });
     return {
-      stand: withFace(SIGNS.words, struck.css, stand).join(", "),
-      named: withFace(SIGNS.words, struck.css, behindIn(all)(named.whole)).join(", "),
+      stand: withFace(SIGNS.words, inWords.css, stand).join(", "),
+      titled: withFace(SIGNS.titles, inTitles.css, stand).join(", "),
+      named: withFace(SIGNS.name, inName.css, called).join(", "),
       mono: typed.list,
-      css: [struck.css, typed.css].filter(Boolean).join("\n"),
+      css: [inTitles, inWords, inName, typed].map(({ css }) => css).filter(Boolean).join("\n"),
       before: { words: nameOf(words.whole), name: nameOf(named.whole), commands: nameOf(typed.whole) },
-      amiss: { words: amissIn(words, struck, typed), name: amissIn(named), help: await helpFor(page, amissIn(words, named, struck, typed)) },
+      amiss: {
+        words: amissIn(words, inTitles, inWords, typed), name: amissIn(named, inName),
+        help: await helpFor(page, amissIn(words, inTitles, inWords, typed, named, inName)),
+      },
     };
   } finally {
     if (page) await page.close();

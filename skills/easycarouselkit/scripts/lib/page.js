@@ -149,10 +149,11 @@ function penFor(lang) {
 const languageHere = () => (document.querySelector("section") || document.documentElement).lang;
 
 // The families of a style, each as CSS writes it, and one of them as it is said. The kit's own
-// face for a few signs (SIGNS in stand.js) is no first family: the words ask for the next one.
+// face for a few signs (SIGNS in stand.js) is no first family: the words ask for the next one,
+// and what that one lacks can come out of the face.
 function familiesOf(style) {
   const all = style.fontFamily.match(/"(?:[^"\\]|\\.)*"|[^,\s][^,]*/g) || [];
-  return /^"easycarouselkit signs/.test(all[0]) ? all.slice(1) : all;
+  return /^"easycarouselkit signs/.test(all[0]) ? [all[1], all[0], ...all.slice(2)] : all;
 }
 const unquoted = (family) => family.replace(/^"|"$/g, "").replace(/\\(.)/g, "$1");
 
@@ -168,7 +169,7 @@ async function fontsAsked() {
     const style = getComputedStyle(node.parentElement);
     const key = canvasFont(style, 100, style.fontFamily);
     if (!asked.has(key)) asked.set(key, { font: key, bare: canvasFont(style, 100, ""), families: familiesOf(style), text: "" });
-    asked.get(key).text += `${node.data} `;
+    asked.get(key).text += `${node.data}\n`;
   }
   await Promise.all([...asked.values()].map(({ font, text }) => document.fonts.load(font, text).catch(() => {})));
   await document.fonts.ready;
@@ -216,15 +217,17 @@ async function lettersLacking(probes) {
 }
 
 // Letters laid into the page one by one, so that Chrome can be asked which font drew each;
-// the last is a code point nobody has given a letter, which every font draws as a box.
+// the last is a code point nobody has given a letter, which every font draws as a box. Each has
+// a line of its own: in one with that code point Chrome finds no other font for ⌘ or ✓ either.
+// Its space stays: a mark behind a space is one letter with it.
 function layLetters(font, letters) {
   const holder = document.createElement("div");
   holder.id = "easycarouselkit-letters";
   holder.lang = languageHere();
-  holder.style.cssText = "position:absolute;left:0;top:0;white-space:nowrap";
+  holder.style.cssText = "position:absolute;left:0;top:0;white-space:pre";
   holder.style.font = font;
   for (const letter of [...letters, "\u{50005}"]) {
-    holder.append(Object.assign(document.createElement("span"), { textContent: letter }), " ");
+    holder.append(Object.assign(document.createElement("span"), { textContent: letter, style: "display:block" }));
   }
   document.body.append(holder);
   // Laid out before Chrome is asked, else it tells of no font at all.
@@ -326,7 +329,8 @@ const quoted = (text) => `"${[...text.trim()].slice(0, 30).join("")}"`;
 // and in Japanese and Chinese no line that begins or ends with the wrong sign.
 function wrongWords(parts, { texts, numbers, sign, name, lang }) {
   const wrong = [];
-  const bare = (text) => text.replace(/[\s\u00ad]/g, "");
+  // A mark that a text begins with takes no room, so wordsDrawn() has none of it.
+  const bare = (text) => text.replace(/[\s\u00ad]/g, "").replace(/^\p{M}+/u, "");
   const left = texts.map((text) => ({ ...text, bare: bare(text.text) }));
   const found = { number: [], sign: [], name: [] };
   for (const part of parts) {

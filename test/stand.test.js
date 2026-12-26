@@ -12,6 +12,7 @@ const { spawnSync } = require("node:child_process");
 const { dir, LIB, WITHOUT_CHROME } = require("./helpers");
 const { within } = require("./chrome-helpers");
 const { HOPLA, LOGO, drawPdf, inter, jobOf, kitLook, objectsOf } = require("./draw-helpers");
+const { probeFont } = require(path.join(LIB, "page"));
 const { launch } = require(path.join(LIB, "chrome"));
 const { drawSlides } = require(path.join(LIB, "draw"));
 const { behind, cjkOf, standFor } = require(path.join(LIB, "stand"));
@@ -59,10 +60,26 @@ const [only, japanese, both, bothTurned] = chrome.skip ? [] : [
 const having = (...families) => ({
   ...chrome, skip: chrome.skip || (!families.every((family) => computerWith(family)) && `one of these fonts is not here: ${families.join(", ")}`),
 });
+// The same for one that needs no other fonts than these.
+const havingOnly = (...families) => ({
+  ...chrome, skip: WITHOUT_CHROME || (!(onLinux && families.every((family) => computerWith(family))) && `one of these fonts is not here, or this is not Linux: ${families.join(", ")}`),
+});
 
 const SYSTEM = {
   title: { family: "system-ui", weight: 700 }, body: { family: "system-ui", weight: 500, strong: 700 }, faces: [], licenses: [], from: "system",
 };
+// The same for fonts of the brand's own: by a name this computer has, and as files of `family`
+// under another name.
+const byName = (title, body = title) => ({
+  title: { family: title, weight: 700 }, body: { family: body, weight: 400, strong: 700 }, faces: [], licenses: [], from: "computer",
+});
+function filesOf(family, name) {
+  const at = path.join(path.dirname(computerWith(family)), "fonts");
+  return fs.readdirSync(at).map((file) => ({
+    ...inter(name), weight: /bold/i.test(file) ? "700" : "400", file: `source/fonts/${file}`, mime: "font/ttf", format: "truetype",
+    bytes: fs.readFileSync(path.join(at, file)),
+  }));
+}
 // The slides of an outline as this computer draws them, with the PDF, and `stand`, `named` and
 // `mono`, the families behind the brand's font, in its name too, and those of commands.
 async function drawnOn(conf, outline, { fonts = SYSTEM, name = "", ...more } = {}) {
@@ -73,7 +90,7 @@ async function drawnOn(conf, outline, { fonts = SYSTEM, name = "", ...more } = {
     const browser = await launch();
     try {
       const drawn = await drawSlides(browser, job, { look });
-      if (!drawn.faults.length) await drawPdf(browser, job, drawn);
+      if (!drawn.faults.length && more.pdf !== "none") await drawPdf(browser, job, drawn);
       const pictures = drawn.slides.map(({ file }) => job.run.made.get(file));
       return { ...drawn, pictures, made: job.run.made, stand: seen.stand, named: seen.named, mono: seen.mono, said: drawn.notes.filter((one) => one.about === "font").map((one) => one.words) };
     } finally {
@@ -175,6 +192,30 @@ test("nothing is said of the letters that a family put first lacks", having("Not
   assert.deepEqual([stand, said], ['"Noto Sans", system-ui', []]);
 });
 
+// ─── signs of another font ────────────────────────────────────────────────
+
+// Asked beside a character of no script, such as the one that shows how a font's box looks,
+// Chrome names the box for ⌘ and ✓ too, though in a line of words it draws them.
+test("a sign that only another font of the computer has is drawn, and one that none has is refused by itself", havingOnly("Liberation Sans", "DejaVu Sans"), async () => {
+  const conf = computerWith("Liberation Sans", "DejaVu Sans");
+  const drawn = await drawnOn(conf, "# Press ⌘K ✓\n★★★★★ and up ↗ again");
+  assert.deepEqual([drawn.faults, drawn.said], [[], []]);
+  assert.ok(fontsInPdf(drawn).some((name) => name.startsWith("DejaVuSans")), fontsInPdf(drawn).join());
+  const { faults } = await drawnOn(conf, "# Press ⌘K \uE9A5");
+  assert.match(faults[0].words, /^no font here has the letter [^⌘]*\(U\+E9A5\); write it another way/);
+});
+
+test("a mark behind a space is asked for as the slide draws it: with the space, or alone where a line begins with it", havingOnly("DejaVu Sans", "Noto Sans Symbols"), async () => {
+  const conf = computerWith("DejaVu Sans", "Noto Sans Symbols");
+  const { faults } = await drawnOn(conf, "# No \u20E0 entry");
+  assert.match(faults[0].words, /^no font here has the letter .*\(U\+0020 U\+20E0\); write it another way/);
+  assert.deepEqual((await drawnOn(conf, "# No entry\n- One here\n- \u20E0 here")).faults, []);
+});
+
+test("a letter that only another face of the first font has is drawn", havingOnly("DejaVu Sans"), async () => {
+  assert.deepEqual((await drawnOn(computerWith("DejaVu Sans"), "# One\nA letter of mathematics: 𝗔")).faults, []);
+});
+
 // ─── signs with a stroke ──────────────────────────────────────────────────
 
 test("a sign whose stroke the words' font sets beside it is drawn by one that has it whole, and the words are not", having("Noto Sans", "DejaVu Sans"), async () => {
@@ -192,16 +233,93 @@ test("a sign whose stroke the words' font sets beside it is drawn by one that ha
   assert.equal((await drawnOn(computerWith("Noto Sans", "DejaVu Sans"), "# Pay a\u0338 lot")).stand, "system-ui");
 });
 
+test("a sign whose stroke the brand's own font sets beside it is drawn by another too, and by its own where that has it whole", having("Noto Sans", "DejaVu Sans", "Liberation Mono"), async () => {
+  const conf = computerWith("Noto Sans", "DejaVu Sans");
+  const outline = "# Busy ≠ productive";
+  const [byItself, named] = [await drawnOn(conf, outline), await drawnOn(conf, outline, { fonts: byName("Noto Sans") })];
+  assert.deepEqual([named.said, named.pictures[0].equals(byItself.pictures[0])], [[], true]);
+  // As files, of the words and of commands.
+  const files = (title, ...faces) => ({ ...HOPLA.fonts, title: { family: title, weight: 700 }, body: { family: "Acme", weight: 400, strong: 700 }, faces });
+  const acme = [...filesOf("Noto Sans", "Acme"), ...filesOf("Liberation Mono", "Acme Mono")];
+  for (const [outline, helps, fonts] of [
+    ["# Busy or productive\n3 ≠ 5 and **3 ≠ 5**", ["DejaVuSans", "DejaVuSans-Bold"], files("Acme", ...acme)],
+    ["# Busy or productive\n3 or 5 and `a ≮ b`", ["DejaVuSans"], files("Acme", ...acme)],
+  ]) {
+    const drawn = await drawnOn(conf, outline, { fonts });
+    assert.deepEqual([drawn.said, fontsInPdf(drawn).filter((one) => /^DejaVu/.test(one))], [[], helps], outline);
+  }
+  // In a title alone, over words in a font that has the sign whole.
+  const over = await drawnOn(conf, `${outline}\n3 ≠ 5`, { fonts: byName("Noto Sans", "DejaVu Sans") });
+  assert.deepEqual(fontsInPdf(over).filter((one) => /^DejaVu/.test(one)), ["DejaVuSans", "DejaVuSans-Bold"]);
+  // A title in a file of its own that has the sign whole keeps it, though the computer has
+  // another font of that file's name: this one draws no letter at all.
+  const blank = { ...inter("Blank"), weight: "700", file: "source/fonts/blank.ttf", mime: "font/ttf", format: "truetype", bytes: probeFont("NotoSans-Bold", 500) };
+  const inBlank = { fonts: files("Blank", blank, ...acme), pdf: "none" };
+  const [struck, plain] = [await drawnOn(conf, outline, inBlank), await drawnOn(conf, "# Busy = productive", inBlank)];
+  assert.deepEqual([struck.said, struck.pictures[0].equals(plain.pictures[0])], [[], true]);
+  // One that has no such sign gets it from the same font, which the note names.
+  const { said: lacks } = await drawnOn(conf, outline, { fonts: HOPLA.fonts });
+  assert.deepEqual(lacks, ["Inter does not have every letter of these words, so some are drawn in another font: ≠ from DejaVu Sans."]);
+  // Told where no font has it.
+  const { said } = await drawnOn(computerWith("Noto Sans"), outline, { fonts: byName("Noto Sans") });
+  assert.match(said.join(), /sets the stroke of ≠ beside the sign/);
+});
+
+// A face for the sign alone has none of its pieces. DejaVu Serif makes ≮ of two and sets them
+// well; the other computer has no letter of these words, and Chrome draws a box there.
+test("a font that has not the sign itself, or none at all, mends no stroke, and that is told", havingOnly("Noto Sans", "DejaVu Serif", "Noto Sans Symbols"), async () => {
+  const told = (sign) => [`The font of these words sets the stroke of ${sign} beside the sign. Give a font that has it as fonts, or install one, such as DejaVu Sans.`];
+  const { said } = await drawnOn(computerWith("DejaVu Serif", "Noto Sans"), "# No 5 ≮ 3 here", { fonts: byName("Noto Sans", "Noto Sans") });
+  assert.deepEqual(said, told("≮"));
+  const acme = { ...HOPLA.fonts, title: { family: "Acme", weight: 700 }, body: { family: "Acme", weight: 400, strong: 700 }, faces: filesOf("Noto Sans", "Acme") };
+  const { said: alone } = await drawnOn(computerWith("Noto Sans Symbols"), "# Busy ≠ productive", { fonts: acme });
+  assert.deepEqual(alone, told("≠"));
+});
+
 test("where no font has the sign whole, that is told with one that has it", having("Noto Sans", "Liberation Sans"), async () => {
   const { said } = await drawnOn(computerWith("Noto Sans"), "# Busy ≠ productive");
   assert.deepEqual(said, [
-    "The font of this computer sets the stroke of ≠ beside the sign. Give a font that has it as fonts, or install one, such as DejaVu Sans.",
+    "The font of these words sets the stroke of ≠ beside the sign. Give a font that has it as fonts, or install one, such as DejaVu Sans.",
   ]);
   // Noto Sans is not named either where it is not there. Liberation Sans 1.07, as Ubuntu 22.04
   // has it, lacks the sign and its stroke: there the run is refused.
   const { said: saidOf, faults } = await drawnOn(computerWith("Liberation Sans"), "# Two ≮ one");
   if (faults.length) assert.match(faults[0].words, /^no font here has the letter ≮ /);
   else assert.match(saidOf.join(), /the stroke of ≮ .* such as DejaVu Sans\.$/);
+});
+
+// Which signs the fonts of the PDF draw, told by the tables they have for that.
+test("between words from right to left a sign with a stroke is turned round, as Chrome turns the plain one", having("Noto Sans", "DejaVu Sans"), async () => {
+  const signsIn = ({ made }) =>
+    [...objectsOf(made.get("carousel.pdf")).values()].flatMap(({ stream }) => [...stream.matchAll(/<\w+> <(22\w\w)>/g)]).map(([, code]) => String.fromCodePoint(parseInt(code, 16)));
+  for (const [outline, dir, signs] of [["# אב ≯ גד ≠ הו", "rtl", "≠≮"], ["# אב ≮ גד", "rtl", "≯"], ["# One ≯ two ≠ three", "ltr", "≠≯"]]) {
+    const drawn = await drawnOn(computerWith("Noto Sans", "DejaVu Sans"), outline, { dir });
+    assert.match(drawn.stand, /^"easycarouselkit signs", system-ui/);
+    assert.equal(signsIn(drawn).sort().join(""), signs, outline);
+  }
+});
+
+test("a sign written as two characters, the plain one and the stroke, is drawn as the one that it is", having("Noto Sans", "DejaVu Sans"), async () => {
+  const conf = computerWith("Noto Sans", "DejaVu Sans");
+  const [two, one] = [await drawnOn(conf, "# Busy =\u0338 done\n3 >\u0338 **5**"), await drawnOn(conf, "# Busy ≠ done\n3 ≯ **5**")];
+  assert.equal(two.stand, '"easycarouselkit signs", system-ui');
+  assert.ok(two.pictures[0].equals(one.pictures[0]));
+});
+
+// A family that is not here is asked too, and Chrome then takes ≤, the plain sign of ≰, from the
+// font made for Japanese, which has it as wide as a Japanese letter: the stroke of ≰, of another
+// font, reaches no further than that. DejaVu Sans is there in two weights, and Chrome by itself
+// would take its regular one for the title.
+test("a stroke beside its sign is told where the plain sign comes from a wider font", having(JAPANESE, "Liberation Sans", "DejaVu Sans"), async () => {
+  const outline = "# 速度 ≰ 基準";
+  const { said, faults } = await drawnOn(computerWith("Liberation Sans", JAPANESE), outline, { lang: "ja" });
+  if (faults.length) return assert.match(faults[0].words, /^no font here has the letter ≰ /); // Liberation Sans 1.07
+  assert.match(said.join(), /the stroke of ≰ .* such as DejaVu Sans\.$/);
+  // Or where the words ask for that font by its name.
+  const named = await drawnOn(computerWith("Liberation Sans", JAPANESE), "# Two ≰ one", { fonts: byName(JAPANESE) });
+  assert.match(named.said.join(), /the stroke of ≰ .* such as DejaVu Sans\.$/);
+  const mended = await drawnOn(computerWith("Liberation Sans", JAPANESE, "DejaVu Sans"), outline, { lang: "ja" });
+  assert.deepEqual([mended.said, fontsInPdf(mended).includes("DejaVuSans-Bold")], [[], true]);
 });
 
 // ─── the brand's name ─────────────────────────────────────────────────────
@@ -219,6 +337,20 @@ test("the brand's name is judged by itself, and nothing is told of it where the 
   const plain = await drawnOn(both, "# Źródło", { name: "Hopla" });
   assert.deepEqual([plain.named, plain.stand], [`"${ACCENTS}", system-ui`, `"${ACCENTS}", system-ui`]);
   assert.equal((await drawnOn(both, outline, { name, sign: "@water" })).named, "system-ui");
+});
+
+test("a sign with a stroke in the brand's name is drawn whole too, or told of where a slide has the name", having("Noto Sans", "DejaVu Sans"), async () => {
+  const outline = "# Water finds a way";
+  const drawn = await drawnOn(computerWith("Noto Sans", "DejaVu Sans"), outline, { name: "Mind ≠ Machine" });
+  assert.deepEqual([drawn.stand, drawn.named, drawn.said], ["system-ui", '"easycarouselkit signs of the name", system-ui', []]);
+  assert.deepEqual(fontsInPdf(drawn), ["DejaVuSans-Bold", "NotoSans-Bold"]);
+  // Judged as the name is drawn: behind the family that mends its accents, which sets the stroke
+  // beside the sign, though the computer's first font has it whole.
+  const polish = await drawnOn(both, outline, { name: "Źródło ≠ woda" });
+  assert.deepEqual([polish.stand, polish.named, polish.said], ["system-ui", `"easycarouselkit signs of the name", "${ACCENTS}", system-ui`, []]);
+  const noto = computerWith("Noto Sans");
+  assert.match((await drawnOn(noto, outline, { name: "Mind ≠ Machine" })).said.join(), /sets the stroke of ≠ beside the sign/);
+  assert.deepEqual((await drawnOn(noto, outline, { name: "Mind ≠ Machine", logo: LOGO })).said, []);
 });
 
 // ─── other scripts ────────────────────────────────────────────────────────

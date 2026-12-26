@@ -202,3 +202,7 @@ test("every value the parameters give is a value, never an option: an outline na
     assert.equal(build(readObject({ outline: "a.md", sign: value })).given.sign, value);
   }
 });
+
+test("a sign with a stroke that a --sign writes as two characters is the one that it is too", () => {
+  assert.equal(build(readObject({ outline: "a.md", sign: "@a =\u0338 b" })).given.sign, "@a ≠ b");
+});

@@ -95,7 +95,7 @@ async function settingOf(browser, job, look) {
   const pictures = new Map([...job.pictures].map(([name, one], at) => [name, one && beside(`picture-${at + 1}${ending(one.file)}`, one)]));
   const logo = job.logo && { ...job.logo, files: job.logo.files.map((one, at) => beside(`logo-${at + 1}${ending(one.file)}`, one)) };
   const behind = await standOn(browser, { ...wordsDrawn(job, lang), fonts: job.brand.fonts, mono: monoOf(faces) });
-  const brand = look.turned({ ...job.brand, logo, stand: behind.stand, named: behind.named, mono: behind.mono });
+  const brand = look.turned({ ...job.brand, logo, stand: behind.stand, titled: behind.titled, named: behind.named, mono: behind.mono });
   return {
     look: { ...look, css: `${look.css}\n${behind.css}` }, brand, pictures, files, from, faces, lang: job.set.lang, set: { ...job.set, lang },
     before: behind.before, amiss: behind.amiss,
@@ -108,8 +108,8 @@ const alone = ({ look, faces, title, lang }, html) => documentOf([html], { css: 
 // ─── the letters ──────────────────────────────────────────────────────────
 
 // Which font Chrome drew each of these letters with, as { name, box }: `box` where no font
-// has it, which Chrome tells by the name of the first font of the list alone. So a code
-// point that is no letter at all is asked beside them.
+// has it, which Chrome tells by the name of the first font of the list alone, in the face of
+// the words. So a code point that is no letter at all is asked with them.
 async function drawnWith(page, font, letters) {
   await page.evaluate(`layLetters(${JSON.stringify(font)}, ${JSON.stringify(letters)})`);
   await page.call("DOM.enable");
@@ -119,7 +119,7 @@ async function drawnWith(page, font, letters) {
   const got = [];
   for (const nodeId of nodeIds) {
     const { fonts } = await page.call("CSS.getPlatformFontsForNode", { nodeId });
-    got.push(fonts.map(({ familyName, isCustomFont }) => ({ familyName, isCustomFont })));
+    got.push(fonts.map(({ familyName, postScriptName, isCustomFont }) => ({ familyName, postScriptName, isCustomFont })));
   }
   await page.evaluate("dropLetters()");
   const none = JSON.stringify(got.pop()[0]);
@@ -524,14 +524,14 @@ function accentNotes({ words, name, help }, done) {
   const parts = done.some(({ seen }) => seen.marks.includes("")) ? [words, name] : [words];
   const [beside, apart, strays] = ["beside", "apart", "strays"].map((key) => [...new Set(parts.flatMap((part) => part[key]))]);
   const letters = strays.filter((letter) => !beside.includes(letter));
+  const helps = (some) => `Give a font that has ${some.length === 1 ? "it" : "them"} as fonts${help ? `, or install one, such as ${help}` : ""}.`;
   const said = [];
   if (beside.length) said.push(`sets the accent of ${eightOf(beside)} beside the letter`);
-  if (apart.length) said.push(`sets the stroke of ${eightOf(apart)} beside the sign`);
   if (letters.length) said.push(`has no ${eightOf(letters)}, so ${letters.length === 1 ? "it is" : "they are"} drawn in another font`);
-  if (!said.length) return [];
-  const it = beside.length + apart.length + letters.length === 1 ? "it" : "them";
-  const helps = `Give a font that has ${it} as fonts${help ? `, or install one, such as ${help}` : ""}.`;
-  return [note("font", `The font of this computer ${list(said)}. ${helps}`)];
+  const notes = said.length ? [note("font", `The font of this computer ${list(said)}. ${helps([...beside, ...letters])}`)] : [];
+  // This can be the brand's own font.
+  if (apart.length) notes.push(note("font", `The font of these words sets the stroke of ${eightOf(apart)} beside the sign. ${helps(apart)}`));
+  return notes;
 }
 function eightOf(letters) {
   const some = letters.slice(0, 8).map(shown);

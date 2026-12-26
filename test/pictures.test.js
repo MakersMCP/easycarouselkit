@@ -268,6 +268,9 @@ test("an earlier carousel's pictures are taken by the names its outline gave the
   );
   assert.deepEqual([...got.files.values()].map((one) => one.kept), [earlier.pictures[0], null, null]);
   assert.deepEqual(got.notes.map((one) => one.words), ["One picture comes from the earlier carousel: a/before.png."]);
+  // A name is the same one however its letters are composed, as an earlier version kept them.
+  const apart = { pictures: [entry("a=\u0338b.png", "shot.png")] };
+  assert.deepEqual(find(["a≠b.png"], [], { earlier: apart }).files.get("a≠b.png").kept, apart.pictures[0]);
 });
 
 test("what is no picture for a slide, one past its bytes and one past its pixels are told by the outline's name before a browser starts", () => {

@@ -6,7 +6,7 @@
 // anything there; and what comes of the values nobody gave. Nothing here looks at
 // anything but the values.
 
-const { clusters, list, grouped, shown } = require("./text");
+const { clusters, list, grouped, shown, struckWhole } = require("./text");
 const { UNSHOWN, withoutHidden } = require("./unseen");
 const { parse, contrast, ratio, READS } = require("./color");
 const { cut } = require("./params");
@@ -75,7 +75,7 @@ function font(value) {
 }
 
 function sign(value) {
-  const words = withoutHidden(value).trim();
+  const words = struckWhole(withoutHidden(value)).trim();
   if (words.toLowerCase() === "none") return "none";
   if (LINE_OR_CONTROL.test(words)) wrong("--sign takes one line, such as a handle or an address, and was given several");
   const letters = clusters(words).length;

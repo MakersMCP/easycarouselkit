@@ -201,7 +201,8 @@ function findPictures(slides, { places, earlier = null }) {
     return { faults, notes, files };
   }
   const last = places.last === null ? { finders: [] } : openPlaces([places.last], faults);
-  const old = new Map((earlier ? earlier.pictures : []).map((one) => [one.named, one]));
+  const old = earlier ? earlier.pictures : [];
+  const before = (name) => old.find((one) => one.named === name) || old.find((one) => folded(one.named) === folded(name));
   // The first place that has it, by the name as written and then as decoded.
   const lookUp = (finders, name) => {
     let out = false;
@@ -226,9 +227,10 @@ function findPictures(slides, { places, earlier = null }) {
       continue;
     }
     const here = lookUp(first.finders, one.name);
-    const there = here || (old.has(one.name) ? "" : lookUp(last.finders, one.name));
+    const kept = before(one.name);
+    const there = here || (kept ? "" : lookUp(last.finders, one.name));
     if (there) got.set(one.name, { file: there, kept: null });
-    else if (old.has(one.name)) got.set(one.name, { file: old.get(one.name).file, kept: old.get(one.name) });
+    else if (kept) got.set(one.name, { file: kept.file, kept });
     else if (here === null || there === null) outside.push(one);
     else gone.push(one);
   }

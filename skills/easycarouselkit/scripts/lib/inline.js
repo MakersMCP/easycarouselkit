@@ -9,6 +9,7 @@
 // kind, so its time grows with the line and no faster: build() reads an outline of
 // 64 KiB in one line, and whoever asks build() waits two seconds and no longer.
 
+const { struckWhole } = require("./text");
 const { withoutHidden } = require("./unseen");
 
 // ─── characters no screen shows ───────────────────────────────────────────
@@ -31,18 +32,19 @@ const count = (pattern, text) => (text.match(pattern) || []).length;
 const marksStay = (text) => count(DIRECTION, text) <= count(RIGHT_TO_LEFT, text);
 
 // One line as a screen shows it: a tab as a space, the other control characters and
-// what no screen shows out, but for what a language needs.
+// what no screen shows out, but for what a language needs, and a sign with a stroke
+// as one character.
 const PLAIN = /^[\x20-\x7e]*$/;
 function clean(line, marks) {
   if (PLAIN.test(line)) return line;
   const kept = marks ? line : line.replace(DIRECTION, "");
-  return kept
+  return struckWhole(kept
     .replace(/\t/g, " ")
     .replace(/[\u0000-\u001f\u007f-\u009f]+/g, "")
     .replace(KEPT, (piece) => withoutHidden(piece))
     .replace(REPEATED, "$1")
     .replace(COLORED_SIGN, "")
-    .replace(NEEDLESS, "");
+    .replace(NEEDLESS, ""));
 }
 
 // ─── the signs of a line ──────────────────────────────────────────────────
