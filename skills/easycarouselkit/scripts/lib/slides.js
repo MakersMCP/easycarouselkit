@@ -8,8 +8,9 @@
 //   css                                 the one style sheet of all of them
 //
 // slide    a Slide of outline.js, as it is
-// brand    a Brand of brand.js, turned by look.js, with three members more: `stand`, the CSS
-//          names of the fonts that stand in for other scripts; `mono`, the one for commands;
+// brand    a Brand of brand.js, turned by look.js, with four members more: `stand`, the CSS
+//          names of the fonts behind its own, the computer's among them; `named`, those behind it
+//          in the brand's name, where they are others; `mono`, those for commands;
 //          `logo`, each of its files with `src`, its name beside the page
 // set      { shape: "4:5", width: 1080, height: 1350, sign: "@acme" | null, lang, dir }
 // picture  gives for a name of the outline the Prepared of pictures.js, with `src`
@@ -73,11 +74,12 @@ function weights(large, small) {
 const forCount = (sizes, count) => sizes[Math.min(sizes.length, count) - 1];
 
 // A font's family in CSS. A general name such as system-ui stands without quotes, any other
-// as a string of CSS, whatever its letters are.
+// as a string of CSS, whatever its letters are. The computer's own font has its place in
+// `stand`, as another can go before it (accents.js).
 function family(name, stand) {
   const escaped = (sign) => `\\${sign.codePointAt(0).toString(16)} `;
   const own = /^[a-z-]+$/.test(name) ? name : `'${name.replace(/[^\p{L}\p{N} ._-]/gu, escaped)}'`;
-  return [own, stand, "sans-serif"].filter(Boolean).join(", ");
+  return [stand && name === "system-ui" ? "" : own, stand, "sans-serif"].filter(Boolean).join(", ");
 }
 
 // ─── what the kinds of slides are made of ─────────────────────────────────
@@ -184,6 +186,7 @@ function partsOf(slide, brand, set, picture) {
       ground: G, strip: `${STRIP}px`,
       title: family(title.family, brand.stand), "title-weight": title.weight,
       "title-stretch": title.stretch || "100%", "title-space": title.space || "0",
+      name: family(title.family, brand.named || brand.stand),
       body: family(body.family, brand.stand), "body-weight": body.weight, strong: body.strong, mono: brand.mono || "monospace",
     };
     return Object.entries(all).map(([name, value]) => `--${name}:${value}`).join(";");
@@ -540,7 +543,7 @@ s{text-decoration-thickness:.07em}
 .mark{display:block;flex:none;color:var(--ink)}
 .mono{background:var(--ink)}
 .word{
-  font-family:var(--title);font-weight:var(--title-weight);font-stretch:var(--title-stretch);
+  font-family:var(--name);font-weight:var(--title-weight);font-stretch:var(--title-stretch);
   white-space:nowrap;text-box:trim-both cap alphabetic}
 .sign{flex:none;font-weight:var(--strong);line-height:1.27;white-space:nowrap;text-box:trim-both cap alphabetic}
 .row{
@@ -611,4 +614,4 @@ s{text-decoration-thickness:.07em}
 [dir=rtl] .half.wide img{object-position:0 100%}
 `;
 
-module.exports = { slide, css };
+module.exports = { slide, css, family };

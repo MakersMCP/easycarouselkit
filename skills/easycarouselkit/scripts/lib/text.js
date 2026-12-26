@@ -53,11 +53,11 @@ const ARABIC = /\p{Script_Extensions=Arabic}/u;
 // Whether words hold Arabic letters.
 const arabicIn = (texts) => texts.some((text) => ARABIC.test(text));
 
-// The scripts of India and Southeast Asia whose families the look names,
-// in the order it names them.
+// The scripts of India, Southeast Asia, the Caucasus and Ethiopia whose families
+// the look names, in the order it names them.
 const SCRIPTS = [
   "Devanagari", "Bengali", "Gurmukhi", "Gujarati", "Oriya", "Tamil", "Telugu", "Kannada", "Malayalam", "Sinhala",
-  "Thai", "Lao", "Khmer", "Myanmar",
+  "Thai", "Lao", "Khmer", "Myanmar", "Armenian", "Georgian", "Ethiopic",
 ];
 const SCRIPT_LETTER = Object.fromEntries(SCRIPTS.map((name) => [name, new RegExp(`\\p{Script=${name}}`, "u")]));
 

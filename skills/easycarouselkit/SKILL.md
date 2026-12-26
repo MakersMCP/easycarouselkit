@@ -131,6 +131,7 @@ Nothing is written when a run is refused. One answer names all faults of form, e
 - "holds no brand.json", "holds no fonts.css": that is not the folder those kits made. An address is refused as well: make the folder from it with easybrandkit or easyfontkit.
 - "was changed after that run": a file in the earlier carousel's `source/` is not what the run left. Do what the message says, or make a new carousel of `source/outline.md`.
 - "is not on this computer": the brand's font is not here, and the slides have another one. Make a folder with easyfontkit and give it as `fonts`; say so where that cannot be done.
+- "The font of this computer": it draws those accents or strokes beside their letters, or lacks those letters. Make a folder with easyfontkit of a font that has them and give it as `fonts`, or ask the user to install the one it names.
 - "is so long that it has a line and a size of its own", "so long that the large words there are small": write `&shy;` into the word where it may be broken.
 - "can hardly be seen on", "not all of its colors can be seen": the logo's own colors are too near the color it stands on. Ask the user for a file of the logo made for such a ground, or give another `ground` or `theme`. More room does not help.
 - "can hardly be told from the ground", "No slide has the color": the `color` given is on no slide. Where the user wants the page in it, do what the message says; else tell them.

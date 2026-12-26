@@ -18,7 +18,8 @@ const { SHAPES } = require("./call");
 const { PROBES, documentOf, filesOf, unquoted } = require("./page");
 const { linesOn, withoutOrigin } = require("./pdf");
 const { withoutFontWords } = require("./fontnames");
-const { standFor } = require("./stand");
+const { GENERAL } = require("./stand");
+const { standOn } = require("./accents");
 const { count, cjkLanguage, grouped, list, shown } = require("./text");
 const { measure } = require("./picturefile");
 
@@ -55,17 +56,31 @@ function brokenBy(slides, lang) {
   return theirs.length * 2 > letters.length ? cjkLanguage(texts) : "";
 }
 
-// The font of commands: one of the brand's own faces that is made for it, else the
-// computer's.
+// The fonts of commands: one of the brand's own faces that is made for it, if it has one, and
+// the computer's.
 function monoOf(faces) {
   const own = faces.find(({ family }) => /mono|code/i.test(family));
-  const computer = process.platform === "darwin" ? "ui-monospace, monospace" : "monospace";
-  return own ? `"${own.family.replace(/["\\]/g, "\\$&")}", ${computer}` : computer;
+  return {
+    own: own ? `"${own.family.replace(/["\\]/g, "\\$&")}"` : null,
+    computers: process.platform === "darwin" ? "ui-monospace, monospace" : "monospace",
+  };
+}
+
+// Every word the slides draw, for the fonts behind the brand's own: also the sign and the
+// brand's name, which can be in another script than the outline. The name never stands beside a
+// sign (slides.js), and where there is a logo only if that cannot be seen.
+function wordsDrawn(job, lang) {
+  const runs = job.outline.slides.flatMap((slide) => wordsOf(slide).flatMap((part) => part.runs));
+  const { sign } = job.set;
+  return {
+    texts: [...textsOf(job.outline.slides), ...(sign ? [sign] : [])], commands: runs.filter((run) => run.command).map((run) => run.text),
+    name: (!sign && job.brand.name) || "", lang,
+  };
 }
 
 // All that the slides of a run share: the brand as the look takes it, the files that lie
 // beside a page by the names it has for them, and which file of source/ each of them is.
-function settingOf(job, look) {
+async function settingOf(browser, job, look) {
   const { slides } = job.outline;
   const faces = job.brand.fonts.faces;
   const lang = brokenBy(slides, job.set.lang);
@@ -79,14 +94,11 @@ function settingOf(job, look) {
   const ending = (file) => file.slice(file.lastIndexOf("."));
   const pictures = new Map([...job.pictures].map(([name, one], at) => [name, one && beside(`picture-${at + 1}${ending(one.file)}`, one)]));
   const logo = job.logo && { ...job.logo, files: job.logo.files.map((one, at) => beside(`logo-${at + 1}${ending(one.file)}`, one)) };
-  // The system's own font is named too, as Chrome draws a family that is not there in a serif.
-  // It comes first where the brand's font may not be there: a line is as high as the first
-  // font that is, and by one made for another script a figure ran out of its slide.
-  const others = standFor(textsOf(slides), lang);
-  const stand = (job.brand.fonts.from === "fonts" ? [...others, "system-ui"] : ["system-ui", ...others]).join(", ");
-  const brand = look.turned({ ...job.brand, logo, stand, mono: monoOf(faces) });
+  const behind = await standOn(browser, { ...wordsDrawn(job, lang), fonts: job.brand.fonts, mono: monoOf(faces) });
+  const brand = look.turned({ ...job.brand, logo, stand: behind.stand, named: behind.named, mono: behind.mono });
   return {
-    look, brand, pictures, files, from, faces, lang: job.set.lang, set: { ...job.set, lang },
+    look: { ...look, css: `${look.css}\n${behind.css}` }, brand, pictures, files, from, faces, lang: job.set.lang, set: { ...job.set, lang },
+    before: behind.before, amiss: behind.amiss,
     title: job.outline.name || job.brand.name || "Carousel",
   };
 }
@@ -94,12 +106,6 @@ function settingOf(job, look) {
 const alone = ({ look, faces, title, lang }, html) => documentOf([html], { css: look.css, faces, title, lang });
 
 // ─── the letters ──────────────────────────────────────────────────────────
-
-const GENERAL = new RegExp(
-  "^(?:system-ui|-apple-system|blinkmacsystemfont|ui-(?:sans-serif|serif|monospace|rounded)|sans-serif|serif|" +
-    "monospace|cursive|fantasy|math|emoji|fangsong)$",
-  "i",
-);
 
 // Which font Chrome drew each of these letters with, as { name, box }: `box` where no font
 // has it, which Chrome tells by the name of the first font of the list alone. So a code
@@ -144,7 +150,11 @@ async function refuseBroken(page, faces) {
 //   gone            the families asked for that are not on this computer, with what drew
 //                   their letters
 //   others          Map from "family, font that drew them" to those letters
-function letterBook(faces) {
+//
+// `before` holds the families that go before the computer's first font (accents.js): nobody
+// asked for those by name, so nothing is said of the letters they lack.
+function letterBook({ faces, before }) {
+  const isComputers = (family) => GENERAL.test(family) || Object.values(before).includes(family);
   const own = new Set(faces.map(({ family }) => family.toLowerCase()));
   const known = new Map();
   const book = { gone: new Map(), others: new Map(), missing };
@@ -155,7 +165,7 @@ function letterBook(faces) {
     for (const { bare, families, there, from } of await page.evaluate(`lettersLacking(${asked})`)) {
       const font = `${bare}${families.join(", ")}`;
       const [first] = families.map(unquoted);
-      const away = !there && !GENERAL.test(first) && !own.has(first.toLowerCase());
+      const away = !there && !isComputers(first) && !own.has(first.toLowerCase());
       for (const { family, letters } of from) {
         // One letter of a family that is in the list tells which font that is; of those that
         // no family of it has each is asked, as Chrome looks for a font for each.
@@ -168,7 +178,7 @@ function letterBook(faces) {
           if (box) boxes.add(letter);
           else if (away) book.gone.set(first, book.gone.get(first) || name);
           // An emoji comes from the font of emojis on every computer, and nobody means another.
-          else if (!GENERAL.test(first) && !/emoji/i.test(name)) keep(`${first}\n${name}`, letter);
+          else if (!isComputers(first) && !/emoji/i.test(name)) keep(`${first}\n${name}`, letter);
         }
       }
     }
@@ -337,8 +347,8 @@ function ownLines(parts) {
 // Every slide as a PNG, and as a JPEG where a place needs one (contract 12). `finished`
 // is what the PDF is made of: each slide's HTML as it ended, with its lines.
 async function drawSlides(browser, job, { look = kitLook() } = {}) {
-  const setting = settingOf(job, look);
-  const book = letterBook(setting.faces);
+  const setting = await settingOf(browser, job, look);
+  const book = letterBook(setting);
   // A picture that could not be made ready ends the run once all slides were asked.
   const asks = ![...job.pictures.values()].includes(null);
   const faults = [];
@@ -371,7 +381,7 @@ async function drawSlides(browser, job, { look = kitLook() } = {}) {
 }
 
 // The look as carousel.json tells it (contract 12).
-function lookOf({ look, brand, from }, book, done) {
+function lookOf({ look, brand, from, before }, book, done) {
   const { faces, licenses } = brand.fonts;
   const same = (one, other) => one.toLowerCase() === other.toLowerCase();
   const holds = (range, weight) => {
@@ -382,7 +392,8 @@ function lookOf({ look, brand, from }, book, done) {
     const own = faces.filter((face) => same(face.family, family));
     const face = own.find((one) => holds(one.weight, weight)) || own[0];
     const license = licenses.find((one) => same(one.family, family)) || null;
-    return { family: book.gone.get(family) || family, weight, file: face ? face.file : null, license };
+    const drew = book.gone.get(family) || (family === "system-ui" && before.words) || family;
+    return { family: drew, weight, file: face ? face.file : null, license };
   });
   const mark = done.flatMap(({ seen }) => seen.marks).find((src) => from.has(src));
   return {
@@ -394,7 +405,7 @@ function lookOf({ look, brand, from }, book, done) {
 
 // ─── what is said about good slides ───────────────────────────────────────
 
-function notesOf({ look, brand, from, set }, book, done) {
+function notesOf({ look, brand, from, set, amiss }, book, done) {
   return [
     ...done.flatMap(({ notes }) => notes),
     ...missingColor(look, brand, done),
@@ -403,6 +414,7 @@ function notesOf({ look, brand, from, set }, book, done) {
     ...cutPictures(done, from),
     ...litPictures(done),
     ...fontNotes(book),
+    ...accentNotes(amiss, done),
     ...unseenLogos(done, brand),
     ...wideLogos(done, brand),
     ...withoutMark(done, brand, set),
@@ -504,6 +516,26 @@ function fontNotes({ gone, others }) {
     notes.push(note("font", `${family} does not have every letter of these words, so some are drawn in another font: ${letters}.`));
   }
   return notes;
+}
+
+// Said where no font of the computer that the kit knows draws the letters as they should be
+// (accents.js). Those of the brand's name count where a slide has it: a mark without a file.
+function accentNotes({ words, name, help }, done) {
+  const parts = done.some(({ seen }) => seen.marks.includes("")) ? [words, name] : [words];
+  const [beside, apart, strays] = ["beside", "apart", "strays"].map((key) => [...new Set(parts.flatMap((part) => part[key]))]);
+  const letters = strays.filter((letter) => !beside.includes(letter));
+  const said = [];
+  if (beside.length) said.push(`sets the accent of ${eightOf(beside)} beside the letter`);
+  if (apart.length) said.push(`sets the stroke of ${eightOf(apart)} beside the sign`);
+  if (letters.length) said.push(`has no ${eightOf(letters)}, so ${letters.length === 1 ? "it is" : "they are"} drawn in another font`);
+  if (!said.length) return [];
+  const it = beside.length + apart.length + letters.length === 1 ? "it" : "them";
+  const helps = `Give a font that has ${it} as fonts${help ? `, or install one, such as ${help}` : ""}.`;
+  return [note("font", `The font of this computer ${list(said)}. ${helps}`)];
+}
+function eightOf(letters) {
+  const some = letters.slice(0, 8).map(shown);
+  return letters.length > 8 ? `${some.join(", ")} and ${letters.length - 8} more` : list(some);
 }
 
 const numbersOf = (some) => some.map(({ slide }) => slide.number);

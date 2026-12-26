@@ -1,12 +1,32 @@
 "use strict";
 
-// The families that stand in where a brand's font has no letters of a script, by script,
-// each with those of Linux, macOS and Windows; those of an outline's scripts are named
-// behind the brand's own. They are easycaptionkit's, as is the reason: letters left to
-// Chrome's own fallback come in a regular face, though the bold one is there.
+// The fonts that stand in where the brand's own has no letters, or where there is none: the
+// computer's first font, families by script, and families with every accent, which go before
+// that first font where it has not all letters of the words (accents.js).
 
 const { arabicIn, cjkLanguage, scriptsIn } = require("./text");
 
+// ─── the families ─────────────────────────────────────────────────────────
+
+// Names that stand for a font of the computer instead of naming one.
+const GENERAL = new RegExp(
+  "^(?:system-ui|-apple-system|blinkmacsystemfont|ui-(?:sans-serif|serif|monospace|rounded)|sans-serif|serif|" +
+    "monospace|cursive|fantasy|math|emoji|fangsong)$",
+  "i",
+);
+
+// Families that have the letters of Latin, Greek and Cyrillic with each accent in its place,
+// those of Linux before those of macOS and Windows.
+const WHOLE = ['"Noto Sans"', '"DejaVu Sans"', '"Liberation Sans"', "Arial"];
+const WHOLE_MONO = ['"Noto Sans Mono"', '"DejaVu Sans Mono"', '"Liberation Mono"', "Menlo", "Consolas", '"Courier New"'];
+
+// The kit's own names for the faces that draw signs such as ≠, and nothing else, where the font of
+// the words sets their stroke beside them (accents.js).
+const SIGNS = { words: '"easycarouselkit signs"', commands: '"easycarouselkit signs in code"' };
+
+// By script, each with those of Linux, macOS and Windows; those of an outline's scripts are
+// named. All but Armenian, Georgian and Ethiopic are easycaptionkit's, as is the reason: letters
+// left to Chrome's own fallback come in a regular face, though the bold one is there.
 const SCRIPT_FAMILIES = {
   ja: ['"Noto Sans CJK JP"', '"Noto Sans JP"', '"Hiragino Sans"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic"', '"Meiryo"'],
   ko: ['"Noto Sans CJK KR"', '"Noto Sans KR"', '"Apple SD Gothic Neo"', '"Malgun Gothic"'],
@@ -24,21 +44,55 @@ const SCRIPT_FAMILIES = {
   Kannada: ['"Noto Sans Kannada"', '"Kannada Sangam MN"', '"Nirmala UI"'],
   Malayalam: ['"Noto Sans Malayalam"', '"Malayalam Sangam MN"', '"Nirmala UI"'],
   Sinhala: ['"Noto Sans Sinhala"', '"Sinhala Sangam MN"', '"Nirmala UI"'],
+  Armenian: ['"Noto Sans Armenian"', '"Mshtakan"', '"Segoe UI"'],
+  Georgian: ['"Noto Sans Georgian"', '"Helvetica Neue"', '"Segoe UI"'],
+  Ethiopic: ['"Noto Sans Ethiopic"', '"Kefa"', '"Ebrima"'],
   Thai: ['"Noto Sans Thai"', '"Thonburi"', '"Leelawadee UI"'],
   Lao: ['"Noto Sans Lao"', '"Lao Sangam MN"', '"Leelawadee UI"'],
   Khmer: ['"Noto Sans Khmer"', '"Khmer Sangam MN"', '"Leelawadee UI"'],
   Myanmar: ['"Noto Sans Myanmar"', '"Myanmar Sangam MN"', '"Myanmar Text"'],
 };
 
-// Which of them the texts of an outline have letters of. `lang` is the language the lines
-// are broken by: Japanese, Chinese and Korean draw one sign in different ways.
+const CJK = new Set(["ja", "ko", "zh-Hans", "zh-Hant"].flatMap((lang) => SCRIPT_FAMILIES[lang]));
+const FROM_THE_RIGHT = new Set([...SCRIPT_FAMILIES.Arabic, ...SCRIPT_FAMILIES.Hebrew]);
+
+// The row of CJK families a language tag asks for, "" where it says none of them: "zh" alone
+// does not tell which of the two forms of Chinese it is.
+function cjkOf(lang) {
+  if (/^(?:ja|ko)(?:-|$)/.test(lang)) return lang.slice(0, 2);
+  if (/^(?:zh|yue)-(?:Hant|TW|HK|MO)(?:-|$)/.test(lang)) return "zh-Hant";
+  return /^zh-(?:Hans|CN|SG|MY)(?:-|$)/.test(lang) ? "zh-Hans" : "";
+}
+
+// Which of them the texts have letters of. `lang` is the language the lines are broken by:
+// Japanese, Chinese and Korean draw one sign in different ways.
 function standFor(texts, lang) {
   const scripts = scriptsIn(texts);
   if (arabicIn(texts)) scripts.push("Arabic");
   if (/\p{Script=Hebrew}/u.test(texts.join(""))) scripts.push("Hebrew");
   const cjk = cjkLanguage(texts);
-  if (cjk) scripts.push(["ja", "ko", "zh-Hans", "zh-Hant"].includes(lang) ? lang : cjk);
+  if (cjk) scripts.push(cjkOf(lang) || cjk);
   return scripts.flatMap((script) => SCRIPT_FAMILIES[script] || []);
 }
 
-module.exports = { SCRIPT_FAMILIES, standFor };
+// ─── the order they come in ───────────────────────────────────────────────
+
+// The families behind a font of the brand's, as a list. The computer's first font is named
+// too, as Chrome draws a family that is not there in a serif. It comes first where the brand's
+// font may not be there: a line is as high as the first font that is, and by one made for
+// another script a figure ran out of its slide. `whole` is the family with every accent that
+// goes before it; DejaVu Sans and Arial have some Arabic and Hebrew letters too, so with a font
+// that is there it stands behind the families for those. `cjkFirst`: the computer's first font
+// has the signs of Chinese and draws them as another language does.
+function behind(others, { files, whole = null, cjkFirst = false }) {
+  const parted = (names) => [others.filter((one) => names.has(one)), others.filter((one) => !names.has(one))];
+  const mending = whole ? [whole] : [];
+  if (files) {
+    const [fromTheRight, rest] = parted(FROM_THE_RIGHT);
+    return [...fromTheRight, ...mending, ...rest, "system-ui"];
+  }
+  const [first, rest] = cjkFirst ? parted(CJK) : [[], others];
+  return [...mending, ...first, "system-ui", ...rest];
+}
+
+module.exports = { GENERAL, SCRIPT_FAMILIES, SIGNS, WHOLE, WHOLE_MONO, behind, cjkOf, standFor };

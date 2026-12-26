@@ -140,9 +140,19 @@ function canvasFont(style, size, families) {
   return `${style.fontStyle} ${style.fontWeight} ${width} ${size}px ${families}`;
 }
 
-// The families of a style, each as CSS writes it, and one of them as it is said.
+// A pen that measures words in the font the page draws them with. Chrome has another font for
+// "monospace" in Japanese than in other languages, so the pen is told the language too.
+function penFor(lang) {
+  return Object.assign(document.createElement("canvas"), { lang }).getContext("2d");
+}
+// The language of the words on the page.
+const languageHere = () => (document.querySelector("section") || document.documentElement).lang;
+
+// The families of a style, each as CSS writes it, and one of them as it is said. The kit's own
+// face for a few signs (SIGNS in stand.js) is no first family: the words ask for the next one.
 function familiesOf(style) {
-  return style.fontFamily.match(/"(?:[^"\\]|\\.)*"|[^,\s][^,]*/g) || [];
+  const all = style.fontFamily.match(/"(?:[^"\\]|\\.)*"|[^,\s][^,]*/g) || [];
+  return /^"easycarouselkit signs/.test(all[0]) ? all.slice(1) : all;
 }
 const unquoted = (family) => family.replace(/^"|"$/g, "").replace(/\\(.)/g, "$1");
 
@@ -179,7 +189,7 @@ async function facesBroken(count) {
 async function lettersLacking(probes) {
   const asked = await fontsAsked();
   await Promise.all(probes.map((probe) => document.fonts.load(`100px "${probe}"`, "n")));
-  const pen = document.createElement("canvas").getContext("2d");
+  const pen = penFor(languageHere());
   const parting = new Intl.Segmenter("en", { granularity: "grapheme" });
   const invisible = /^[\s\p{Default_Ignorable_Code_Point}\p{Cc}]*$/u;
   return asked.map(({ bare, families, text }) => {
@@ -210,6 +220,7 @@ async function lettersLacking(probes) {
 function layLetters(font, letters) {
   const holder = document.createElement("div");
   holder.id = "easycarouselkit-letters";
+  holder.lang = languageHere();
   holder.style.cssText = "position:absolute;left:0;top:0;white-space:nowrap";
   holder.style.font = font;
   for (const letter of [...letters, "\u{50005}"]) {
@@ -230,7 +241,7 @@ function dropLetters() {
 // ink, the size of its line (`size`) and that of its letters (`letters`), as a command's are smaller.
 function wordsDrawn(section) {
   const parting = new Intl.Segmenter(section.lang || "en", { granularity: "word" });
-  const pen = document.createElement("canvas").getContext("2d");
+  const pen = penFor(section.lang);
   const range = document.createRange();
   const corner = section.getBoundingClientRect();
   const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
@@ -430,9 +441,12 @@ function wrongWord(word, section, { free }) {
   const hangs = ink.bottom - word.base;
   const points = [0.1, 0.5, 0.9].flatMap((x) => [0.2, 0.5, 0.8].map((up) => [x, up]));
   if (hangs > size * 0.1) points.push([0.5, -hangs / 2 / word.capital]);
+  // A wide “ or 「 at the start of large words has its ink on their edge, and the white before it
+  // can reach out of the slide, where nothing can be asked.
+  const [from, to] = [Math.max(word.left, 0), Math.min(word.right, corner.width)];
   const met = new Set();
   for (const [x, up] of points) {
-    const point = [corner.left + word.left + (word.right - word.left) * x, corner.top + word.base - word.capital * up];
+    const point = [corner.left + from + (to - from) * x, corner.top + word.base - word.capital * up];
     const all = document.elementsFromPoint(...point);
     if (all.includes(own) || all.includes(part)) met.add(x);
     const at = all.findIndex((element) => element.contains(own));
@@ -568,11 +582,11 @@ async function settled() {
 }
 
 const FUNCTIONS = [
-  shown, canvasFont, familiesOf, fontsAsked, facesBroken, lettersLacking, layLetters, dropLetters, wordsDrawn, partsDrawn, nameOf,
+  shown, canvasFont, penFor, familiesOf, fontsAsked, facesBroken, lettersLacking, layLetters, dropLetters, wordsDrawn, partsDrawn, nameOf,
   wrongWords, wrongBreaks, paints, paintsAt, parts4, contrastOf, wrongWord, meeting, placed, wrongPictures, inspect, finished,
   linesOfAll, settled,
 ];
-const SCRIPT = [`const quoted = ${quoted};`, `const unquoted = ${unquoted};`, ...FUNCTIONS.map(String)]
+const SCRIPT = [`const quoted = ${quoted};`, `const languageHere = ${languageHere};`, `const unquoted = ${unquoted};`, ...FUNCTIONS.map(String)]
   .join("\n")
   .replace(/<\/(script)/gi, "<\\/$1");
 

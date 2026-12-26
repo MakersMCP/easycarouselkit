@@ -23,6 +23,7 @@ const { KINDS, kindOf } = require("./picturefile");
 const { findProgram, wholePath } = require("./program");
 const { trackFolder, untrackFolder, removeFolder } = require("./running");
 const { makeTemp, isOurs, forgetTemp } = require("./temp");
+const { GENERAL } = require("./stand");
 const { grouped, list, shown } = require("./text");
 const { UNSHOWN } = require("./unseen");
 
@@ -289,9 +290,6 @@ function givenLogo(file) {
 
 // ─── fonts of this computer ───────────────────────────────────────────────
 
-// Families that stand for a font instead of naming one: the system's then.
-const GENERIC = /^(?:system-ui|-apple-system|blinkmacsystemfont|ui-(?:sans-serif|serif|monospace|rounded)|sans-serif|serif|monospace|cursive|fantasy|math|emoji|fangsong)$/i;
-
 // The fonts Chrome on Linux draws these with where they are not there, of the same
 // widths, and no other family so: a name it has no font for is drawn in a serif.
 const ALIKE = new Map([
@@ -434,7 +432,7 @@ function fontsOf({ given, css, json, yml, licenses, whose, look }, notes) {
   const roles = css ? names(css.roles.heading, css.roles.body) : [];
   const [one, two] = (given.font ? [given.font, given.font] : names(
     roles[0] || asked[0], roles[1] || asked[1],
-  )).map((name) => (name && !GENERIC.test(name) ? name : ""));
+  )).map((name) => (name && !GENERAL.test(name) ? name : ""));
   const wanted = [...new Set([one, two].filter(Boolean))];
   if (!wanted.length) return none("system", null);
   const have = look(wanted);
