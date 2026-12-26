@@ -8,7 +8,7 @@
     {
       "name": "easycarouselkit",
       "description": "Lay words out as slides for a carousel post on Instagram, LinkedIn, TikTok or X, or as one single card, in the product's own colors, fonts and logo, as PNG and PDF, with every line checked to fit and to be readable on a phone.",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "source": "./",
       "skills": [
         "./skills/easycarouselkit"
