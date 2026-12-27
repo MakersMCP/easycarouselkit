@@ -8,9 +8,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { dir, LIB } = require("./helpers");
-const { CHROME_JS, skip, standIn, holds } = require("./chrome-helpers");
+const { CHROME_JS, skip, sq, standIn, within, holds } = require("./chrome-helpers");
 
 // A profile as one Chrome left it as it was killed, in `tmp`: its links lead
 // to a folder of the socket by `named`, in `at`, that holds `more` too.
@@ -261,6 +261,41 @@ setInterval(() => {}, 1000);
       else process.env[key] = value;
     }
   }
+});
+
+// Chrome's helpers have a process open files for them, the broker, whose command line names its
+// type alone. After Ctrl-\, which reaches it too, it went on for 5 s once Chrome was gone.
+test("a broker, which names no profile, goes with its Chrome once its helper has ended, and one whose helper runs, or in another process group, stays", { skip: process.platform !== "linux" && "Chrome has a broker on Linux alone" }, async (t) => {
+  const { launch } = require(CHROME_JS);
+  const folder = path.join(dir, "broker");
+  const tmp = path.join(folder, "tmp");
+  fs.mkdirSync(tmp, { recursive: true });
+  // One that has ended and that no process has taken away yet has no command line any more.
+  const runs = (pid) => fs.existsSync(`/proc/${pid}`) && fs.readFileSync(`/proc/${pid}/cmdline`, "latin1") !== "";
+  const pids = {};
+  t.after(() => Object.values(pids).filter(runs).forEach((pid) => process.kill(pid, "SIGKILL")));
+  const waits = "setTimeout(() => {}, 60000)";
+  const broker = ["-e", waits, "--", "--type=broker"];
+  const kept = path.join(folder, "kept");
+  const starts = `const { pid } = require("child_process").spawn(process.execPath, ${JSON.stringify(broker)}, { stdio: "ignore" });
+require("fs").writeFileSync(${JSON.stringify(`${kept}.new`)}, String(pid));
+require("fs").renameSync(${JSON.stringify(`${kept}.new`)}, ${JSON.stringify(kept)});
+${waits}`;
+  pids["the helper of another Chrome"] = spawn(process.execPath, ["-e", starts, "--", "--type=gpu-process"], { stdio: "ignore" }).pid;
+  pids["a broker in another process group"] = spawn(process.execPath, broker, { stdio: "ignore", detached: true }).pid;
+  for (const began = Date.now(); !fs.existsSync(kept); await new Promise((resolve) => setTimeout(resolve, 20))) assert.ok(Date.now() - began < 40_000);
+  pids["the broker of a helper that runs"] = Number(fs.readFileSync(kept, "utf8"));
+  // A Chrome that ends at once and leaves its broker, as one that Ctrl-\ ended does.
+  const [chrome, left] = [path.join(folder, "chrome"), path.join(folder, "left")];
+  const script = `#!/bin/sh\n[ "$1" = --version ] && { echo 'Chromium 140.0.0.0, a stand-in'; exit 0; }\n${sq(process.execPath)} -e ${sq(waits)} -- --type=broker </dev/null >/dev/null 2>&1 &\necho $! > ${sq(left)}\nexit 0\n`;
+  fs.writeFileSync(chrome, script, { mode: 0o755 });
+  await within({ TMPDIR: tmp, CHROME_PATH: chrome }, () => assert.rejects(launch({ width: 320, height: 240 }), { chrome: true, start: true }));
+  const own = Number(fs.readFileSync(left, "utf8"));
+  pids["the Chrome's own broker"] = own;
+  for (const began = Date.now(); runs(own) && Date.now() - began < 3000; ) await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(runs(own), false, "the broker of a Chrome that has ended");
+  delete pids["the Chrome's own broker"];
+  for (const [name, pid] of Object.entries(pids)) assert.equal(runs(pid), true, name);
 });
 
 // Node 24's rmSync ends with no error, and the folder there, once a name in it

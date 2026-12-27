@@ -12,10 +12,11 @@ const { spawnSync } = require("node:child_process");
 const { dir, LIB, WITHOUT_CHROME } = require("./helpers");
 const { within } = require("./chrome-helpers");
 const { HOPLA, LOGO, drawPdf, inter, jobOf, kitLook, objectsOf } = require("./draw-helpers");
+const { named } = require("./fonts-made");
 const { probeFont } = require(path.join(LIB, "page"));
 const { launch } = require(path.join(LIB, "chrome"));
 const { drawSlides } = require(path.join(LIB, "draw"));
-const { behind, cjkOf, standFor } = require(path.join(LIB, "stand"));
+const { behind, cjkOf, standFor, toHaveSigns } = require(path.join(LIB, "stand"));
 
 // ─── computers with a few fonts ───────────────────────────────────────────
 
@@ -36,14 +37,38 @@ function computerWith(...families) {
       if (!fs.existsSync(link)) fs.symlinkSync(file[0], link);
     }
   }
+  return configured(at, families[0]);
+}
+// The fontconfig file in `at`, for the fonts in its folder "fonts".
+function configured(at, first) {
   const conf = path.join(at, "fonts.conf");
   fs.writeFileSync(conf, `<?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
 <fontconfig><dir>${at}/fonts</dir><cachedir>${at}/cache</cachedir>
-<match target="pattern"><edit name="family" mode="append_last" binding="strong"><string>${families[0]}</string></edit></match>
+<match target="pattern"><edit name="family" mode="append_last" binding="strong"><string>${first}</string></edit></match>
 </fontconfig>
 `);
   return conf;
+}
+// A computer with these families, Noto Sans first, and the faces of DejaVu Sans under other names,
+// as { "Apple Symbols": ["regular"] }: the families for signs of systems this one is not.
+function computerNaming(made, ...more) {
+  const at = path.join(dir, `made ${JSON.stringify([made, more]).replace(/[^\w]+/g, " ")}`);
+  fs.mkdirSync(path.join(at, "fonts"), { recursive: true });
+  const filesIn = (family) => {
+    const folder = path.join(path.dirname(computerWith(family)), "fonts");
+    return fs.readdirSync(folder).map((file) => path.join(folder, file));
+  };
+  for (const file of ["Noto Sans", ...more].flatMap(filesIn)) fs.copyFileSync(file, path.join(at, "fonts", path.basename(file)));
+  for (const [family, weights] of Object.entries(made)) {
+    for (const weight of weights) {
+      const file = filesIn("DejaVu Sans").find((one) => /bold/i.test(one) === (weight === "bold"));
+      const [style, plain] = [weight === "bold" ? "Bold" : "Regular", family.replaceAll(" ", "")];
+      const names = { 1: family, 2: style, 3: `${family} ${style}`, 4: weight === "bold" ? `${family} Bold` : family, 6: weight === "bold" ? `${plain}-Bold` : plain };
+      fs.writeFileSync(path.join(at, "fonts", `${plain}-${style}.ttf`), named(fs.readFileSync(file), names));
+    }
+  }
+  return configured(at, "Noto Sans");
 }
 const JAPANESE = "Noto Sans CJK JP";
 const onLinux = process.platform === "linux";
@@ -212,6 +237,25 @@ test("a mark behind a space is asked for as the slide draws it: with the space, 
   assert.deepEqual((await drawnOn(conf, "# No entry\n- One here\n- \u20E0 here")).faults, []);
 });
 
+// A mark of the Vedas, in one line with its space and no letter of a script: Chrome finds no font
+// for it there, and finds one between words.
+test("a mark behind a space that Chrome finds a font for between words alone is drawn", havingOnly("Noto Sans", "Noto Sans Bengali"), async () => {
+  const conf = computerWith("Noto Sans", "Noto Sans Bengali");
+  const drawn = await drawnOn(conf, "# No \u1ce1 entry\nand \u1ce1 here");
+  assert.deepEqual([drawn.faults, fontsInPdf(drawn).some((name) => name.startsWith("NotoSansBengali"))], [[], true]);
+  // The letter it hangs on can stand further off, not in another line: there it is a box, also
+  // where the slide or the one before it has such a mark that is drawn.
+  assert.deepEqual((await drawnOn(conf, "# Row 3 \u1ce1 5\n- One, \u1ce1 two\n- (One) \u1ce1 two\n- **One** \u1ce1 two")).faults, []);
+  for (const outline of ["# One \u1ce1 two\n3 \u1ce1 5", "# One\nand \u1ce1 here\n\n# Two\n3 \u1ce1 5"]) {
+    const [fault, ...others] = (await drawnOn(conf, outline)).faults;
+    assert.deepEqual([fault?.slide, others], [outline.includes("# Two") ? 2 : 1, []]);
+    assert.match(fault.words, /^no font here has the letter .*\(U\+0020 U\+1CE1\)/);
+  }
+  // One that no font has is refused among words too.
+  const { faults } = await drawnOn(conf, "# No \u20e0 entry");
+  assert.match(faults[0].words, /^no font here has the letter .*\(U\+0020 U\+20E0\)/);
+});
+
 test("a letter that only another face of the first font has is drawn", havingOnly("DejaVu Sans"), async () => {
   assert.deepEqual((await drawnOn(computerWith("DejaVu Sans"), "# One\nA letter of mathematics: 𝗔")).faults, []);
 });
@@ -286,6 +330,54 @@ test("where no font has the sign whole, that is told with one that has it", havi
   const { said: saidOf, faults } = await drawnOn(computerWith("Liberation Sans"), "# Two ≮ one");
   if (faults.length) assert.match(faults[0].words, /^no font here has the letter ≮ /);
   else assert.match(saidOf.join(), /the stroke of ≮ .* such as DejaVu Sans\.$/);
+});
+
+test("the note on a sign names those alone that stand so on a slide, in the font the slide has them in", having("Noto Sans", "Liberation Sans", "Liberation Mono"), async () => {
+  const conf = computerWith("Noto Sans");
+  const whole = filesOf("Liberation Sans", "Acme Title");
+  const fonts = { ...HOPLA.fonts, title: { family: "Acme Title", weight: 700 }, body: { family: "Noto Sans", weight: 400, strong: 700 }, faces: whole };
+  const saidOf = async (outline, more = {}) => (await drawnOn(conf, outline, { fonts, ...more })).said.join("\n");
+  // Whole in the title's font, and in no line below it.
+  assert.equal(await saidOf("# Busy ≠ productive\nTake a day"), "");
+  assert.match(await saidOf("# Busy ≠ productive\n3 ≠ 5"), /sets the stroke of ≠ beside the sign/);
+  assert.match(await saidOf("# Busy ≠ productive\n3 ≮ 5"), /sets the stroke of ≮ beside the sign/);
+  // The same for a command.
+  const typed = { ...fonts, title: { family: "Noto Sans", weight: 700 }, faces: filesOf("Liberation Mono", "Acme Mono") };
+  assert.equal(await saidOf("# Busy or productive\nType `a ≠ b`", { fonts: typed }), "");
+  assert.match(await saidOf("# Busy ≠ productive\nType `a ≠ b`", { fonts: typed }), /sets the stroke of ≠ beside the sign/);
+});
+
+// The faces are DejaVu Sans's: what is asked is which family is taken, and with which weights.
+// The other words have the weight 500. For bold ones a single face is given as a regular one, and
+// Chrome makes the bold sign of it.
+test("where no other font has a sign with a stroke whole, one made for signs draws it, those of macOS and Windows too, bold among bold words", having("Noto Sans", "DejaVu Sans"), async () => {
+  const outline = "# Two ≯ one\nand 3 ≯ 5 here";
+  for (const [made, fonts, rules] of [
+    [{ Menlo: ["regular", "bold"], "Apple Symbols": ["regular"] }, ["Menlo", "Menlo-Bold"], ["Menlo 500", "Menlo-Bold 700"]],
+    [{ "Apple Symbols": ["regular"] }, ["AppleSymbols"], ["AppleSymbols 400", "AppleSymbols 500"]],
+    [{ "Segoe UI Symbol": ["regular"] }, ["SegoeUISymbol"], ["SegoeUISymbol 400", "SegoeUISymbol 500"]],
+  ]) {
+    const drawn = await drawnOn(computerNaming(made), outline);
+    assert.deepEqual([drawn.said, fontsInPdf(drawn).filter((name) => !name.startsWith("NotoSans"))], [[], fonts]);
+    const css = [...drawn.finished.setting.look.css.matchAll(/local\("([\w-]+)"\);font-weight:(\d+)/g)];
+    assert.deepEqual([...new Set(css.map(([, font, weight]) => `${font} ${weight}`))].sort(), rules);
+  }
+  assert.deepEqual(["linux", "darwin", "win32"].map((platform) => toHaveSigns(platform)[0]), ['"DejaVu Sans"', "Menlo", '"Segoe UI Symbol"']);
+});
+
+// Of one name Chrome takes the bold faces alone for bold words, and there the one sign has a bold
+// face and the other none.
+test("two signs in one line are both drawn whole where a family with a bold face has the one and a family without the other", having("Noto Sans", "Liberation Sans", "DejaVu Sans"), async () => {
+  const conf = computerNaming({ "Segoe UI Symbol": ["regular"] }, "Liberation Sans");
+  for (const [outline, name, font] of [
+    ["# Two ≠ one ≯ three", "", "LiberationSans-Bold"],
+    ["# Two\nand **3 ≠ 5 ≯ 7** here", "", "LiberationSans-Bold"],
+    ["# Two\nand 3 ≠ 5 ≯ 7 here", "", "LiberationSans"],
+    ["# Two", "A≯B≠C", "LiberationSans-Bold"],
+  ]) {
+    const drawn = await drawnOn(conf, outline, { name, logo: null });
+    assert.deepEqual([drawn.said, fontsInPdf(drawn).filter((one) => !one.startsWith("NotoSans"))], [[], [font, "SegoeUISymbol"]], outline);
+  }
 });
 
 // Which signs the fonts of the PDF draw, told by the tables they have for that.

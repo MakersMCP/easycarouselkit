@@ -43,6 +43,12 @@ test("Japanese, Korean and both kinds of Chinese are told from their letters, an
   assert.deepEqual(scriptsIn(["สวัสดี", "नमस्ते"]), ["Devanagari", "Thai"]);
 });
 
+// The names hold signs that only one of the two old encodings has, though none of the commonest.
+test("Chinese words are told to be Traditional by all signs only that kind of Chinese has, and names that hold none of either are Simplified", () => {
+  for (const words of ["鹽埕糕餅鋪", "臺灣茶葉專賣店", "麵包與咖啡廳", "龍鳳樓", "聯繫我們的設計師"]) assert.equal(cjkLanguage([words]), "zh-Hant", words);
+  for (const words of ["盐城糕饼铺", "台湾茶叶专卖店", "面包与咖啡厅", "龙凤楼", "联系我们的设计师", "山水", "昇腾科技"]) assert.equal(cjkLanguage([words]), "zh-Hans", words);
+});
+
 test("a name is shown with nothing in it that acts on a terminal or that no screen shows, and JSON has those as escapes", () => {
   assert.equal(shown("a\nb\u202ec"), "a b?c");
   assert.equal(terminal("a\x1b[2Jb"), "a?[2Jb");

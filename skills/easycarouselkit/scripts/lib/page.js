@@ -149,11 +149,12 @@ function penFor(lang) {
 const languageHere = () => (document.querySelector("section") || document.documentElement).lang;
 
 // The families of a style, each as CSS writes it, and one of them as it is said. The kit's own
-// face for a few signs (SIGNS in stand.js) is no first family: the words ask for the next one,
-// and what that one lacks can come out of the face.
+// faces for a few signs (SIGNS in stand.js) are no first family: the words ask for the one behind
+// them, and what that one lacks can come out of those faces.
 function familiesOf(style) {
   const all = style.fontFamily.match(/"(?:[^"\\]|\\.)*"|[^,\s][^,]*/g) || [];
-  return /^"easycarouselkit signs/.test(all[0]) ? [all[1], all[0], ...all.slice(2)] : all;
+  const at = all.findIndex((one) => !one.startsWith('"easycarouselkit signs'));
+  return [all[at], ...all.slice(0, at), ...all.slice(at + 1)];
 }
 const unquoted = (family) => family.replace(/^"|"$/g, "").replace(/\\(.)/g, "$1");
 
@@ -232,6 +233,18 @@ function layLetters(font, letters) {
   document.body.append(holder);
   // Laid out before Chrome is asked, else it tells of no font at all.
   return holder.getBoundingClientRect().width;
+}
+// The texts of the slide that have this letter, each whole, from its first word to its last.
+function linesWith(letter) {
+  const lines = new Set();
+  const walker = document.createTreeWalker(document.querySelector("section"), NodeFilter.SHOW_TEXT);
+  for (let node; (node = walker.nextNode()); ) {
+    if (!node.data.includes(letter)) continue;
+    let block = node.parentElement;
+    while (getComputedStyle(block).display === "inline") block = block.parentElement;
+    lines.add(block.textContent);
+  }
+  return [...lines];
 }
 function dropLetters() {
   document.getElementById("easycarouselkit-letters").remove();
@@ -586,7 +599,7 @@ async function settled() {
 }
 
 const FUNCTIONS = [
-  shown, canvasFont, penFor, familiesOf, fontsAsked, facesBroken, lettersLacking, layLetters, dropLetters, wordsDrawn, partsDrawn, nameOf,
+  shown, canvasFont, penFor, familiesOf, fontsAsked, facesBroken, lettersLacking, layLetters, linesWith, dropLetters, wordsDrawn, partsDrawn, nameOf,
   wrongWords, wrongBreaks, paints, paintsAt, parts4, contrastOf, wrongWord, meeting, placed, wrongPictures, inspect, finished,
   linesOfAll, settled,
 ];

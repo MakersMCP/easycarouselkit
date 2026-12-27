@@ -19,7 +19,7 @@ const { PROBES, documentOf, filesOf, unquoted } = require("./page");
 const { linesOn, withoutOrigin } = require("./pdf");
 const { withoutFontWords } = require("./fontnames");
 const { GENERAL } = require("./stand");
-const { standOn } = require("./accents");
+const { signsApart, standOn } = require("./accents");
 const { count, cjkLanguage, grouped, list, shown } = require("./text");
 const { measure } = require("./picturefile");
 
@@ -111,6 +111,36 @@ const alone = ({ look, faces, title, lang }, html) => documentOf([html], { css: 
 // has it, which Chrome tells by the name of the first font of the list alone, in the face of
 // the words. So a code point that is no letter at all is asked with them.
 async function drawnWith(page, font, letters) {
+  const got = await fontsOf(page, font, letters);
+  const [none] = got.pop();
+  return got.map((fonts) => ({
+    name: (fonts.find((one) => !isSame(one, none)) || fonts[0] || { familyName: "" }).familyName,
+    box: fonts.every((one) => isSame(one, none)),
+  }));
+}
+
+// A mark behind a space, which is one letter with it, holds no letter of a script, and for some
+// Chrome then finds no font. Among the words of its line it can find one, by a letter there. So
+// each line of the slide that has such a mark is asked with it and without it: the name of the
+// font that draws it, or null where it is a box in one of them, as in a line of digits.
+async function drawnInWords(page, font, letter) {
+  const lines = await page.evaluate(`linesWith(${JSON.stringify(letter)})`);
+  const got = await fontsOf(page, font, lines.flatMap((line) => [line.replaceAll(letter, " "), line]));
+  const [none] = got.pop();
+  const glyphs = (fonts, wanted) => fonts.filter((one) => isSame(one, wanted)).reduce((sum, one) => sum + one.glyphCount, 0);
+  let name = null;
+  for (let at = 0; at < got.length; at += 2) {
+    const [without, both] = [got[at], got[at + 1]];
+    if (glyphs(both, none) > glyphs(without, none)) return null;
+    name ||= both.find((one) => glyphs(both, one) > glyphs(without, one))?.familyName;
+  }
+  return name || null;
+}
+
+const isSame = (one, other) => ["familyName", "postScriptName", "isCustomFont"].every((key) => one[key] === other[key]);
+
+// The fonts Chrome draws each of these letters with, and at the end a code point that is none.
+async function fontsOf(page, font, letters) {
   await page.evaluate(`layLetters(${JSON.stringify(font)}, ${JSON.stringify(letters)})`);
   await page.call("DOM.enable");
   await page.call("CSS.enable");
@@ -119,15 +149,10 @@ async function drawnWith(page, font, letters) {
   const got = [];
   for (const nodeId of nodeIds) {
     const { fonts } = await page.call("CSS.getPlatformFontsForNode", { nodeId });
-    got.push(fonts.map(({ familyName, postScriptName, isCustomFont }) => ({ familyName, postScriptName, isCustomFont })));
+    got.push(fonts);
   }
   await page.evaluate("dropLetters()");
-  const none = JSON.stringify(got.pop()[0]);
-  const isNone = (one) => JSON.stringify(one) === none;
-  return got.map((fonts) => ({
-    name: (fonts.find((one) => !isNone(one)) || fonts[0] || { familyName: "" }).familyName,
-    box: fonts.every(isNone),
-  }));
+  return got;
 }
 
 // A file of the font folder that begins as a font does and that Chrome cannot read ends the
@@ -173,8 +198,11 @@ function letterBook({ faces, before }) {
         const told = asked.length ? await drawnWith(page, font, asked) : [];
         asked.forEach((letter, at) => known.set(`${font} ${letter}`, family === null ? told[at] : { ...told[at], box: false }));
         for (const letter of letters) {
-          const { name, box } = known.get(`${font} ${family === null ? letter : letters[0]}`) || known.get(`${font} ${letter}`);
+          let { name, box } = known.get(`${font} ${family === null ? letter : letters[0]}`) || known.get(`${font} ${letter}`);
           if (!known.has(`${font} ${letter}`)) known.set(`${font} ${letter}`, { name, box });
+          // Told for this slide alone, as it hangs on the words around the mark.
+          const inWords = box && letter.startsWith(" ") ? await drawnInWords(page, font, letter) : null;
+          if (inWords) [name, box] = [inWords, false];
           if (box) boxes.add(letter);
           else if (away) book.gone.set(first, book.gone.get(first) || name);
           // An emoji comes from the font of emojis on every computer, and nobody means another.
@@ -330,7 +358,9 @@ async function drawOne(browser, setting, job, slide, book, { asks, draws }) {
     const lines = seen.parts.flatMap((part) => part.lines);
     const alts = JSON.stringify(picturesOf(slide).map(({ alt }) => alt));
     const section = await page.evaluate(`finished(${alts}, ${JSON.stringify(brand.name || "Logo")})`);
-    return { faults, png, jpg, notes, onLight, fields, got, seen, lines, section };
+    // Last, as the page holds no slide after it.
+    const apart = await signsApart(page, [...new Set([...setting.amiss.words.apart, ...setting.amiss.name.apart])]);
+    return { faults, png, jpg, notes, onLight, fields, got, seen, lines, section, apart };
   } finally {
     await page.close();
   }
@@ -519,18 +549,20 @@ function fontNotes({ gone, others }) {
 }
 
 // Said where no font of the computer that the kit knows draws the letters as they should be
-// (accents.js). Those of the brand's name count where a slide has it: a mark without a file.
+// (accents.js). Those of the brand's name count where a slide has it: a mark without a file. Of the
+// signs with their stroke beside them those count that a slide has so.
 function accentNotes({ words, name, help }, done) {
   const parts = done.some(({ seen }) => seen.marks.includes("")) ? [words, name] : [words];
-  const [beside, apart, strays] = ["beside", "apart", "strays"].map((key) => [...new Set(parts.flatMap((part) => part[key]))]);
+  const [beside, strays] = ["beside", "strays"].map((key) => [...new Set(parts.flatMap((part) => part[key]))]);
+  const apart = [...new Set(done.flatMap((one) => one.apart))];
   const letters = strays.filter((letter) => !beside.includes(letter));
-  const helps = (some) => `Give a font that has ${some.length === 1 ? "it" : "them"} as fonts${help ? `, or install one, such as ${help}` : ""}.`;
+  const helps = (some, family) => `Give a font that has ${some.length === 1 ? "it" : "them"} as fonts${family ? `, or install one, such as ${family}` : ""}.`;
   const said = [];
   if (beside.length) said.push(`sets the accent of ${eightOf(beside)} beside the letter`);
   if (letters.length) said.push(`has no ${eightOf(letters)}, so ${letters.length === 1 ? "it is" : "they are"} drawn in another font`);
-  const notes = said.length ? [note("font", `The font of this computer ${list(said)}. ${helps([...beside, ...letters])}`)] : [];
+  const notes = said.length ? [note("font", `The font of this computer ${list(said)}. ${helps([...beside, ...letters], help.letters)}`)] : [];
   // This can be the brand's own font.
-  if (apart.length) notes.push(note("font", `The font of these words sets the stroke of ${eightOf(apart)} beside the sign. ${helps(apart)}`));
+  if (apart.length) notes.push(note("font", `The font of these words sets the stroke of ${eightOf(apart)} beside the sign. ${helps(apart, help.signs)}`));
   return notes;
 }
 function eightOf(letters) {

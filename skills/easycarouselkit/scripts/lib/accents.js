@@ -9,7 +9,7 @@
 
 const { PROBES, documentOf, filesOf, unquoted } = require("./page");
 const { family } = require("./slides");
-const { GENERAL, SIGNS, WHOLE, WHOLE_MONO, behind, cjkOf, standFor } = require("./stand");
+const { FOR_SIGNS, GENERAL, SIGNS, WHOLE, WHOLE_MONO, behind, cjkOf, madeBold, standFor, toHaveSigns } = require("./stand");
 const { cjkLanguage, clusters } = require("./text");
 
 const ALPHABET = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u;
@@ -92,6 +92,21 @@ function haveSigns(asked, probes) {
   }));
 }
 
+// Where the slide on the page shows one of these signs: { font, letters }, the sign alone in the
+// font its words ask for there, each once.
+function signsShown(signs) {
+  const found = new Map();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node; (node = walker.nextNode()); ) {
+    const here = signs.filter((sign) => node.data.includes(sign));
+    if (!here.length || !shown(node.parentElement)) continue;
+    const style = getComputedStyle(node.parentElement);
+    const font = canvasFont(style, 100, style.fontFamily);
+    for (const sign of here) found.set(`${sign} ${font}`, { font, letters: [sign] });
+  }
+  return [...found.values()];
+}
+
 // ─── how letters came out ─────────────────────────────────────────────────
 
 const lacking = (page) => page.evaluate(`lettersLacking(${JSON.stringify(PROBES.map(([name]) => name))})`);
@@ -111,6 +126,9 @@ async function linesDrawn(page, asked) {
   }
   return lines;
 }
+
+// Whether the one sign of such a line has its stroke beside it: only one that is drawn in pieces.
+const isApart = ({ beside, fonts }) => beside.length > 0 && fonts.reduce((sum, one) => sum + one.glyphCount, 0) > 1;
 
 // How many letters each of the fonts of a line drew, as a Map from its family, the most first.
 function countsOf(fonts) {
@@ -196,21 +214,40 @@ async function wholeFor(page, { styles, letters, rows, gives = false, listOf, fi
   return { whole, beside, strays: wrong > beside.length ? await strayLetters(page, inFront(whole)) : [] };
 }
 
+const weightIn = (bare) => bare.split(" ")[1]; // of "normal 700 normal 100px"
+const isBold = (bare) => Number(weightIn(bare)) >= 600; // from here on Chrome makes a regular face bold
+
+// Signs the fonts of a list draw, each with `isMade`: whether it stands in bold words and the list
+// has the same font for those as for others, as a family made for signs has.
+async function withMade(page, signs, list) {
+  const plain = await linesDrawn(page, signs.map(({ bare, sign }) => ({ font: `${bare.replace(/ \d+ /, " 400 ")}${list}`, letters: [sign] })));
+  return signs.map((one, at) => ({ ...one, isMade: isBold(one.bare) && plain[at].fonts[0].postScriptName === one.font }));
+}
+
+// The rule of a face for one sign. One that Chrome is to make bold is called regular, as Chrome
+// draws a face that is called bold as it is, thin among bold words. It has a name of its own: of
+// one name Chrome takes the bold faces alone for bold words, and would not find it beside them.
+function ruleFor({ bare, sign, font, isMade = false }, name) {
+  const range = [sign, mirrorOf(sign)].filter(Boolean).map((one) => `U+${one.codePointAt(0).toString(16)}`).join();
+  const [face, weight] = isMade ? [madeBold(name), "400"] : [name, weightIn(bare)];
+  return `@font-face{font-family:${face};src:local(${JSON.stringify(font)});font-weight:${weight};unicode-range:${range}}`;
+}
+
 // Signs with a stroke whose stroke comes beside them, drawn by a font that has them in one
-// piece: a face for these signs alone, called `name`, so that the words keep their own font.
+// piece: a face for these signs alone, called `name`, so that the words keep their own font, and
+// one of that name made bold.
 // `now` is the list behind the font each style asks for, which can be the one that does it, and
 // `others` are those to try. For a family that is not here Chrome takes a font of its own, once
 // the regular DejaVu Sans for bold words, so what it answers there is good only where no family of
-// the lists has the sign itself. Gives { css, apart }: the rules of that face, "" where all signs
-// come out well as it is, and the signs none mends.
+// the lists has the sign itself. Gives { css, faces, apart }: the rules of those faces, "" where
+// all signs come out well as it is, the names that have rules, and the signs none mends.
 async function strokesFor(page, { styles, signs, name, now, others }) {
-  if (!signs.length) return { css: "", apart: [] };
+  if (!signs.length) return { css: "", faces: [], apart: [] };
   await run(page, writeLetters, styles, signs);
   const behindOwn = ([own]) => (GENERAL.test(own) ? now : `${own}, ${now}`);
   const asked = (await lacking(page)).flatMap(({ bare, families }) => signs.map((sign) => ({ bare, sign, first: behindOwn(families) })));
   const linesOf = (some, listOf) => linesDrawn(page, some.map((one) => ({ font: `${one.bare}${listOf(one)}`, letters: [one.sign] })));
   const lines = await linesOf(asked, ({ first }) => first);
-  const isApart = ({ beside, fonts }) => beside.length > 0 && fonts.reduce((sum, one) => sum + one.glyphCount, 0) > 1;
   const withFont = (some, lines) => some.map((one, at) => ({ ...one, font: lines[at].fonts[0].postScriptName }));
   const drawn = withFont(asked, lines).filter((_, at) => !isApart(lines[at]));
   let open = asked.filter((_, at) => isApart(lines[at]));
@@ -222,26 +259,36 @@ async function strokesFor(page, { styles, signs, name, now, others }) {
     const tried = withFont(open, lines);
     const have = await run(page, haveSigns, tried, PROBES.map(([name]) => name));
     const isGood = (_, at) => have[at] && (!family || lines[at].fonts[0].familyName === family);
-    drawn.push(...tried.filter(isGood));
+    drawn.push(...(await withMade(page, tried.filter(isGood), list)));
     open = open.filter((one, at) => !isGood(one, at));
   }
-  const rules = drawn.filter(({ sign }) => broken.has(sign)).map(({ bare, sign, font }) => {
-    const [, weight] = bare.split(" "); // "normal 700 normal 100px"
-    const range = [sign, mirrorOf(sign)].filter(Boolean).map((one) => `U+${one.codePointAt(0).toString(16)}`).join();
-    return `@font-face{font-family:${name};src:local(${JSON.stringify(font)});font-weight:${weight};unicode-range:${range}}`;
-  });
-  return { css: rules.join("\n"), apart: [...new Set(open.map(({ sign }) => sign))] };
+  const css = drawn.filter(({ sign }) => broken.has(sign)).map((one) => ruleFor(one, name)).join("\n");
+  const faces = [name, madeBold(name)].filter((face) => css.includes(`font-family:${face};`));
+  return { css, faces, apart: [...new Set(open.map(({ sign }) => sign))] };
 }
 
-// A family that would mend what is left as it is, by its name: the first that is not on this
-// computer, or null. One whose name a font of the call has would not be used, and Noto Sans is
-// none for a sign with a stroke.
+// Families that would mend what is left as it is, by their names, as { letters, signs }: for each
+// the first that is not on this computer, or null. One that mends both is named for both. One
+// whose name a font of the call has would not be used.
 async function helpFor(page, { beside, strays, apart }) {
-  if (![...beside, ...strays, ...apart].length) return null;
-  const families = apart.length ? WHOLE.slice(1) : WHOLE;
-  const lines = await linesDrawn(page, families.map((one) => ({ font: `16px ${one}`, letters: ["n"] })));
-  const absent = families.map(unquoted).filter((one, at) => lines[at].fonts.every(({ familyName, isCustomFont }) => familyName !== one && !isCustomFont));
-  return absent[0] || null;
+  const firstAbsent = async (families) => {
+    const lines = await linesDrawn(page, families.map((one) => ({ font: `16px ${one}`, letters: ["n"] })));
+    const isAbsent = (one, at) => lines[at].fonts.every(({ familyName, isCustomFont }) => familyName !== unquoted(one) && !isCustomFont);
+    return families.find(isAbsent) || null;
+  };
+  const signs = apart.length ? await firstAbsent(toHaveSigns()) : null;
+  const letters = !beside.length && !strays.length ? null : WHOLE.includes(signs) ? signs : await firstAbsent(WHOLE);
+  return { letters: nameOf(letters), signs: nameOf(signs) };
+}
+
+// Of these signs, those whose stroke stands beside them on the slide that is laid out on this
+// page, each asked in the fonts it has there: standOn() asks for every sign in the fonts of all
+// words, also in one that no slide has it in. The page holds no slide after it.
+async function signsApart(page, signs) {
+  if (!signs.length) return [];
+  const asked = await run(page, signsShown, signs);
+  const lines = await linesDrawn(page, asked);
+  return asked.filter((_, at) => isApart(lines[at])).map(({ letters }) => letters[0]);
 }
 
 // The styles the words of the slides have, as CSS writes a font.
@@ -263,12 +310,11 @@ async function fontsOfCommands(page, { commands, weight, mono, others }) {
   const found = await wholeFor(page, { styles, letters, rows: [WHOLE_MONO, WHOLE], gives, listOf });
   const list = listOf(found.whole);
   const struck = await strokesFor(page, {
-    styles, signs: struckIn(commands), name: SIGNS.commands, now: list.join(", "), others: [mono.computers, ...WHOLE_MONO, ...WHOLE],
+    styles, signs: struckIn(commands), name: SIGNS.commands, now: list.join(", "), others: [mono.computers, ...WHOLE_MONO, ...WHOLE, ...FOR_SIGNS],
   });
-  return { ...found, ...struck, list: withFace(SIGNS.commands, struck.css, [...own, ...list]).join(", ") };
+  return { ...found, ...struck, list: [...struck.faces, ...own, ...list].join(", ") };
 }
 
-const withFace = (face, css, list) => [...(css ? [face] : []), ...list];
 const nameOf = (whole) => whole && unquoted(whole);
 
 // What none of some answers mends, together.
@@ -291,7 +337,8 @@ function amissIn(...some) {
 //            there, by its name, or null
 //   amiss    { words, name, help }: what no font here mends, both as { beside, strays, apart }:
 //            letters with their accent beside them, letters from another font than the rest, and
-//            signs with their stroke beside them; `help` is a family that would mend them, or null
+//            signs with their stroke beside them in the font of some words, though maybe not of
+//            those that have them (signsApart()); `help` has the families that would mend them
 //
 // A page is opened only where the words hold letters with accents, signs with a stroke, or signs
 // of Chinese that the computer's first font may draw as another language does.
@@ -314,7 +361,7 @@ async function standOn(browser, { texts, commands, name, lang, fonts, mono }) {
       styles: title, letters: alphabetIn([name]), rows: [WHOLE], listOf: behindIn(all), first: words.whole,
     });
     const signsOver = (list, styles, texts, face) =>
-      strokesFor(page, { styles, signs: struckIn(texts), name: face, now: list.join(", "), others: ["system-ui", ...WHOLE] });
+      strokesFor(page, { styles, signs: struckIn(texts), name: face, now: list.join(", "), others: ["system-ui", ...WHOLE, ...FOR_SIGNS] });
     const [stand, called] = [behindIn(texts)(words.whole), behindIn(all)(named.whole)];
     // Each has a face of its own, as the title's font can have a sign whole that the other has not.
     const inTitles = await signsOver(stand, title, texts, SIGNS.titles);
@@ -322,9 +369,9 @@ async function standOn(browser, { texts, commands, name, lang, fonts, mono }) {
     const inName = await signsOver(called, title, [name], SIGNS.name);
     const typed = await fontsOfCommands(page, { commands, weight: fonts.body.weight, mono, others: standFor(texts, cjk) });
     return {
-      stand: withFace(SIGNS.words, inWords.css, stand).join(", "),
-      titled: withFace(SIGNS.titles, inTitles.css, stand).join(", "),
-      named: withFace(SIGNS.name, inName.css, called).join(", "),
+      stand: [...inWords.faces, ...stand].join(", "),
+      titled: [...inTitles.faces, ...stand].join(", "),
+      named: [...inName.faces, ...called].join(", "),
       mono: typed.list,
       css: [inTitles, inWords, inName, typed].map(({ css }) => css).filter(Boolean).join("\n"),
       before: { words: nameOf(words.whole), name: nameOf(named.whole), commands: nameOf(typed.whole) },
@@ -338,4 +385,4 @@ async function standOn(browser, { texts, commands, name, lang, fonts, mono }) {
   }
 }
 
-module.exports = { standOn };
+module.exports = { signsApart, standOn };

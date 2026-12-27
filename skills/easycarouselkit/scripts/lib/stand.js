@@ -20,12 +20,25 @@ const GENERAL = new RegExp(
 const WHOLE = ['"Noto Sans"', '"DejaVu Sans"', '"Liberation Sans"', "Arial"];
 const WHOLE_MONO = ['"Noto Sans Mono"', '"DejaVu Sans Mono"', '"Liberation Mono"', "Menlo", "Consolas", '"Courier New"'];
 
+// Families made for signs, which have those with a stroke in one piece where the others do not:
+// two of macOS, first the one with a bold face of its own, and one of Windows. "Cambria Math" is
+// left out, as its line is many times as high.
+const FOR_SIGNS = ["Menlo", '"Apple Symbols"', '"Segoe UI Symbol"'];
+// Those to name to somebody whose computer has such a sign in no font: a font of the system it
+// runs on, elsewhere one of WHOLE. Noto Sans, the first of these, is itself one that sets the
+// stroke beside the sign.
+const toHaveSigns = (platform = process.platform) =>
+  ({ darwin: FOR_SIGNS.slice(0, 2), win32: FOR_SIGNS.slice(2) })[platform] || WHOLE.slice(1);
+
 // The kit's own names for the faces that draw signs such as ≠, and nothing else, where the font of
 // the words sets their stroke beside them (accents.js).
 const SIGNS = {
   words: '"easycarouselkit signs"', titles: '"easycarouselkit signs in titles"', name: '"easycarouselkit signs of the name"',
   commands: '"easycarouselkit signs in code"',
 };
+// The same face for the signs of bold words that Chrome is to make bold, as their font has no
+// bold face. It stands behind the first.
+const madeBold = (face) => `${face.slice(0, -1)} made bold"`;
 
 // By script, each with those of Linux, macOS and Windows; those of an outline's scripts are
 // named. All but Armenian, Georgian and Ethiopic are easycaptionkit's, as is the reason: letters
@@ -78,12 +91,12 @@ function standFor(texts, lang) {
   return scripts.flatMap((script) => SCRIPT_FAMILIES[script] || []);
 }
 
-// The kit's own face for signs where a list of families begins with it, else "", and the rest of
-// that list: the font the words ask for goes between the two, as it can be the one that sets the
-// stroke beside a sign.
+// The kit's own faces for signs where a list of families begins with them, else "", and the rest
+// of that list: the font the words ask for goes between the two, as it can be the one that sets
+// the stroke beside a sign.
 function partedSigns(stand) {
-  const face = Object.values(SIGNS).find((one) => stand.startsWith(`${one}, `));
-  return face ? [face, stand.slice(face.length + 2)] : ["", stand];
+  const [own] = stand.match(/^(?:"easycarouselkit signs[^"]*", )*/);
+  return [own.slice(0, -2), stand.slice(own.length)];
 }
 
 // ─── the order they come in ───────────────────────────────────────────────
@@ -106,4 +119,4 @@ function behind(others, { files, whole = null, cjkFirst = false }) {
   return [...mending, ...first, "system-ui", ...rest];
 }
 
-module.exports = { GENERAL, SCRIPT_FAMILIES, SIGNS, WHOLE, WHOLE_MONO, behind, cjkOf, partedSigns, standFor };
+module.exports = { FOR_SIGNS, GENERAL, SCRIPT_FAMILIES, SIGNS, WHOLE, WHOLE_MONO, behind, cjkOf, madeBold, partedSigns, standFor, toHaveSigns };

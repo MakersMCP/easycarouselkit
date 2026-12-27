@@ -50,7 +50,8 @@ function namesOf(names) {
 }
 
 const TRUETYPE = u32(0x00010000);
-const truetype = (names) => sfntOf({ ...tablesOf(fs.readFileSync(INTER_TTF)), name: namesOf(names) }, TRUETYPE);
+const named = (sfnt, names) => sfntOf({ ...tablesOf(sfnt), name: namesOf(names) }, sfnt.subarray(0, 4));
+const truetype = (names) => named(fs.readFileSync(INTER_TTF), names);
 
 // ─── one of CFF outlines ──────────────────────────────────────────────────
 
@@ -153,4 +154,4 @@ function woff2(sfnt) {
 
 const collection = (sfnt) => Buffer.concat([Buffer.from("ttcf"), u32(0x00010000, 1, 16), sfntOf(tablesOf(sfnt), sfnt.subarray(0, 4), 16)]);
 
-module.exports = { truetype, opentype, woff, woff2, collection, namesOf, tablesOf };
+module.exports = { named, truetype, opentype, woff, woff2, collection, namesOf, tablesOf };

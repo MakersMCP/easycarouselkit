@@ -360,13 +360,45 @@ function removeProfile(profile, socket = "", still = () => true) {
 // and its crash handlers, whose database is in the profile, so they are
 // found once the browser that started them is gone too. Chrome writes its
 // command line over as one line, so it is searched as text: in /proc on
-// Linux, from ps elsewhere.
+// Linux, from ps elsewhere. With them go the brokers of helpers that have
+// ended, which name no profile.
 function profileProcesses(profile) {
   const base = path.basename(profile);
   const holds = (command) => (command.includes("--user-data-dir=") || command.includes("--database=")) && command.includes(base);
-  return commandLines()
-    .filter(([, command]) => holds(command))
-    .map(([pid]) => pid);
+  const lines = commandLines();
+  const named = lines.filter(([, command]) => holds(command)).map(([pid]) => pid);
+  return [...named, ...brokersLeft(lines)];
+}
+
+// The process that opens files for a helper of Chrome's in its sandbox, by its command line,
+// which has its type alone.
+const BROKER = /[\0 ]--type=broker[\0 ]*$/;
+
+// Those of them, of [pid, command] on Linux, whose helper has ended, in this process's own
+// group, which Chrome joins: such a one serves nobody. It ends by itself then, but not after
+// Ctrl-\, which reaches it too: it waits 5 s for the answer of the crash handler, which has
+// been killed. One whose helper runs, as another browser's, is left alone.
+function brokersLeft(lines) {
+  const brokers = process.platform === "linux" ? lines.filter(([, command]) => BROKER.test(command)) : [];
+  if (!brokers.length) return [];
+  const helpers = new Set(lines.filter(([, command]) => command.includes("--type=")).map(([pid]) => pid));
+  const { group } = placeOf(process.pid) || {};
+  return brokers.map(([pid]) => pid).filter((pid) => {
+    const place = placeOf(pid);
+    return place && place.group === group && !helpers.has(place.parent);
+  });
+}
+
+// The parent and the process group of a process on Linux, or null once it is gone. The name of
+// its program, in brackets before them, can hold spaces and brackets.
+function placeOf(pid) {
+  try {
+    const stat = fs.readFileSync(`/proc/${pid}/stat`, "latin1");
+    const [, parent, group] = stat.slice(stat.lastIndexOf(")") + 2).split(" ").map(Number);
+    return { parent, group };
+  } catch {
+    return null;
+  }
 }
 
 // Every process's command line but this one's, [pid, command], as text.
@@ -450,8 +482,9 @@ function clearOldProfiles(tmp = tempFolder(), now = Date.now()) {
 // starts do, so that whatever keeps the run's group (makersmcp's
 // supervisor does) keeps its Chrome too. Its crash handlers start a
 // session of their own, and end once Chrome is gone. They are all found
-// by its profile. A helper can start another as the first ones go, so
-// they are looked for again.
+// by its profile, but for a helper's broker, once that helper has ended.
+// A helper can start another as the first ones go, so they are looked for
+// again.
 function stopChrome(child, profile) {
   kill(child);
   for (let round = 0; round < 3; round++) {
