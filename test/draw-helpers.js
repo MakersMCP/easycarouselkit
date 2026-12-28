@@ -142,8 +142,8 @@ const slidesDrawn = (job, look = kitLook) => drawSlides(browser, job, { look });
 // slide: what a mistake of the look would leave behind.
 const planted = (code) => ({
   ...kitLook,
-  lay: `async (SCALE) => {
-    const got = await (${kitLook.lay})(SCALE);
+  lay: `async (SCALE, UNITS) => {
+    const got = await (${kitLook.lay})(SCALE, UNITS);
     const section = document.querySelector("section");
     ${code};
     return got;

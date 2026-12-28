@@ -94,4 +94,4 @@ function figureOf(part, written = false) {
   return { before: before.text ? before : null, figure: { ...slice(part, from, to), sign, digits, tail }, unit: unit.text ? unit : null };
 }
 
-module.exports = { figureOf, countOf };
+module.exports = { UNITS, figureOf, countOf };

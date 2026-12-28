@@ -10,6 +10,7 @@
 
 const { fault, note, refusal } = require("./faults");
 const { isDark } = require("./color");
+const { UNITS } = require("./figure");
 const { cut } = require("./params");
 const { altOf } = require("./report");
 const { wordsOf } = require("./outline");
@@ -281,7 +282,7 @@ async function fitFault(browser, setting, slide, told) {
 
 // ─── one slide ────────────────────────────────────────────────────────────
 
-const layOut = (page, { lay, SCALE }) => page.evaluate(`(${lay})(${JSON.stringify(SCALE)})`);
+const layOut = (page, { lay, SCALE }) => page.evaluate(`(${lay})(${JSON.stringify(SCALE)}, ${JSON.stringify(UNITS)})`);
 
 // What the finished slide is asked, from the outline: its texts, a quote's lines being one,
 // the numbers of its items, the sign and the name.

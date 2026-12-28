@@ -3,7 +3,8 @@
 // Fits the words of one slide in its page. The seam, the sizes and the breaks of the lines
 // are found together, as each decides the others, and what is found is drawn line by line.
 //
-//   lay        the function that runs in the page: `(${lay})(${JSON.stringify(SCALE)})`
+//   lay        the function that runs in the page, with the sizes of lib/look.js and the units of
+//              lib/figure.js: `(${lay})(${JSON.stringify(SCALE)}, ${JSON.stringify(UNITS)})`
 //   tooMany    the words of the fault it gives where a slide's words do not fit
 //
 // lay() is handed over as text and sees no variable of this file: all it needs stands inside
@@ -37,7 +38,7 @@
 
 const { cut } = require("./params");
 
-async function lay(SCALE) {
+async function lay(SCALE, UNITS) {
   const section = document.querySelector("section");
   const fields = section.querySelector(".fields");
   const rightToLeft = section.dir === "rtl";
@@ -70,6 +71,7 @@ async function lay(SCALE) {
     short: 0.11, //     after a word of up to three letters: "the / valve"
     torn: 0.1, //       between an adjective and its word: "a live / page"
     emoji: 0.3, //      an emoji begins a line, its word left behind: "Fresh bread / (bread)"
+    unit: 0.45, //      a number loses its unit: "1,240 / ms"
     hyphen: 0.15,
     phrase: 0.15, //    the tail of one phrase, or the head of another, in a line
     alone: 0.12, //     one word in a line
@@ -444,10 +446,61 @@ async function lay(SCALE) {
   const PICTURED = String.raw`[\p{Extended_Pictographic}\p{Regional_Indicator}\u200d\ufe0f\u{1f3fb}-\u{1f3ff}\u{e0020}-\u{e007f}]`;
   const EMOJI = new RegExp(String.raw`^(?:${PICTURED}|[0-9#*]\ufe0f?\u20e3)+$`, "u");
 
-  // What a break after the unit at `i` costs.
-  function breakCost(units, i) {
+  // A number as a word of its own, "1,240" and "(~3.5"; its next group, where it is written "10 000";
+  // and the signs beside it: "%", "°C", "k€" and "€/kg" behind it, "€", "US$" and "%" before it.
+  const NUMBER = /^[^\p{L}\p{M}]*\p{N}$/u;
+  const GROUPS = [/(?<![\p{N}.,:])\p{Nd}{1,3}$/u, /^\p{Nd}{3}(?:[.,]\p{Nd}+)?$/u];
+  const SIGN_BEHIND = /^(?:(?:k|\p{Lu}{0,2})\p{Sc}|[%‰٪°])(?!\p{N})/u;
+  const SIGN_BEFORE = /^[^\p{L}\p{N}]*\p{Lu}{0,2}[\p{Sc}%٪]$/u;
+  const isYear = ({ text }) => /^(?:19|20)\d\d$/.test(bare(text));
+
+  // Units that are words of a language too, as in "a los 40 mi madre" and "ve 30 s dvěma dětmi", are
+  // none in a slide of that language. In a language that is not here, and where none is known, none of
+  // all these is one.
+  const WORDS_TOO = {
+    en: "t", de: "", fr: "", nl: "", pt: "", fi: "", tr: "ha mi", es: "ha mi", it: "ha mi Mio", ca: "cal ha mi", ro: "mi", pl: "mi",
+    hu: "ha mi min s", sv: "ha min", da: "ha min", no: "ha mi min", nb: "ha mi min", nn: "ha mi min",
+    cs: "k mi s", sk: "k mi s", hr: "k mi s", bs: "k mi s", sr: "k mi s", sl: "k mi oz s",
+  };
+  const spoken = section.lang.split("-")[0].toLowerCase(); // `language` is English where none is known
+  const wordsToo = (Object.hasOwn(WORDS_TOO, spoken) ? WORDS_TOO[spoken] : Object.values(WORDS_TOO).join(" ")).split(" ");
+
+  // Whether a word is the unit of the number before it: "ms", "ms," and, in Turkish, "ms'den". A capital
+  // alone is one before a sign of money, "3,5 M €", as it begins something else more often, "10 T shirts".
+  const UNIT_ENDS = language === "tr" ? /^(?:['\u2019]\p{L}+)?[^\p{L}\p{N}]*$/u : /^[^\p{L}\p{N}]*$/u;
+  function isUnit({ text, soft }, beforeSign) {
+    const name = UNITS.find((one) => text.startsWith(one) && UNIT_ENDS.test(text.slice(one.length)));
+    return Boolean(name) && !soft && !wordsToo.includes(name) && (beforeSign || !/^\p{Lu}$/u.test(name));
+  }
+
+  // The words after which a break would part a number from its unit, "1,240 / ms", "€ / 12" and
+  // "3 Mio. / €", as their places in the text; and the groups of such a number, "10 / 000 km".
+  function measuresIn(units) {
+    const held = new Set();
+    const is = (pattern, i) => Boolean(units[i]) && pattern.test(units[i].text);
+    const joined = (i) => Boolean(units[i]) && !units[i].forced;
+    // A sign with a number on either side could be the one's or the other's, so it is left alone, but
+    // for one after a year, "in 2024 € 5 million".
+    const signBehind = (i) => joined(i) && is(SIGN_BEHIND, i) && !(is(SIGN_BEFORE, i) && is(NUMBER, i + 1));
+    for (let at = 0; at < units.length; at++) {
+      if (!is(NUMBER, at)) continue;
+      let end = at;
+      while (joined(end + 1) && is(GROUPS[0], end) && is(GROUPS[1], end + 1)) end++;
+      const first = at && joined(at) && is(SIGN_BEFORE, at - 1) && (!is(NUMBER, at - 2) || isYear(units[at - 2])) ? at - 1 : at;
+      let last = end;
+      if (joined(last + 1) && isUnit(units[last + 1], signBehind(last + 2))) last++;
+      if (signBehind(last + 1)) last++;
+      if (first < at || last > end) for (let i = first; i < last; i++) held.add(i);
+      at = last;
+    }
+    return held;
+  }
+
+  // What a break after the unit at `i` costs, `held` being what measuresIn() found.
+  function breakCost(units, i, held) {
     const { text, soft } = units[i];
     if (units[i + 1] && EMOJI.test(units[i + 1].text) && !EMOJI.test(text)) return COST.emoji;
+    if (held.has(i)) return COST.unit;
     if (soft) return COST.hyphen;
     if (CLOSES.test(text)) return COST.sentence;
     if (PAUSES.test(text)) return COST.comma;
@@ -477,13 +530,14 @@ async function lay(SCALE) {
     element.style.fontSize = "100px";
     const units = unitsOf(element);
     const hyphen = pen.measureText("-").width / 2; // at 100 px, as the boxes are
+    const held = measuresIn(units);
     units.forEach((unit, i) => {
       const reach = pen.measureText(unit.text);
       const closes = CLOSES.test(unit.text);
       Object.assign(unit, {
         up: reach.actualBoundingBoxAscent / PEN, down: reach.actualBoundingBoxDescent / PEN,
         hyphen: unit.soft && unit.text.endsWith("\u00ad") ? hyphen : 0,
-        breakCost: breakCost(units, i), short: bare(unit.text).length <= 3, closes, pauses: closes || PAUSES.test(unit.text),
+        breakCost: breakCost(units, i, held), short: bare(unit.text).length <= 3, closes, pauses: closes || PAUSES.test(unit.text),
       });
     });
     measure(units);

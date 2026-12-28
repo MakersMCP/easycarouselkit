@@ -57,6 +57,36 @@ test("smaller letters are taken for lines that end well, by each cost of a break
   }
 });
 
+// Each was broken between a number and its unit, "1,240 / ms", or its sign, "US$ / 12". No sign is
+// here that the test font lacks, as "₺": another font's width would decide the lines.
+const MEASURES = [
+  ["We cut it from / 1,240 ms to / 38 ms", "1:1"], ["1,240 ms / to 38 ms", "9:16"], ["The bread / is ready / in 20 min / at home", "1:1"],
+  ["Only / 5 % / is lost", "4:5"], ["Bread for / US$ 12 / a loaf", "4:5"], ["In 2024 / $ 12 / bought / a loaf", "9:16"],
+  ["Von 1.240 ms / auf 38 ms in / einer Woche", "4:5", "de"], ["Der Ofen wird / 280 °C heiß", "1:1", "de"],
+  ["Umsatz: / 3,5 Mio. € / im Jahr", "1:1", "de"], ["Il a 10 k€ / de dettes", "4:5", "fr"], ["Ganamos / 12 M € / en 2019", "1:1", "es"],
+  ["Nous / avons livré / 10 000 kg / de pain", "4:5", "fr"], ["Loyer / 12 500 € / par mois", "4:5", "fr"],
+  ["Fatura / 12.500 € yerine / 9.800 € oldu", "4:5", "tr"], ["Her gün / 3 kg'dan / fazla ekmek", "4:5", "tr"],
+  ["Ekmekte / % 40 / indirim var", "4:5", "tr"],
+];
+
+// Lines as they were before units were held: what looks like a unit is a word of the slide's
+// language, or of one of them all where none is known, or the beginning of another word.
+const NO_MEASURES = [
+  ["A los 40 / mi madre / volvió a / estudiar", "4:5", "es"], ["A los 40 / mi madre / volvió a / estudiar", "4:5", ""],
+  ["Luca a 30 / ha cambiato / vita e lavoro", "4:5", "it"], ["Luca a 30 / ha cambiato / vita e lavoro", "4:5", ""],
+  ["U 30 / s dvoje / djece / na put", "9:16", "hr"], ["Som 30 / min första / egna butik", "1:1", "sv"],
+  ["Top 10 / T shirts / for the / summer", "4:5"], ["Buy 3 / t-shirts / for the / team", "9:16"],
+  ["Nel 2019 / ha aperto / il forno", "1:1", "it"], ["In 2019 / A Bakery / Opened", "4:5"], ["Our 3 / M shirts / are back", "4:5"],
+  ["En 2019 / l'équipe / a grandi", "4:5", "fr"],
+];
+
+test("a number stands in one line with its unit, its percent and its sign of money, and a word behind it is no unit", chrome, async () => {
+  for (const [lines, shape, lang = "en"] of [...MEASURES, ...NO_MEASURES]) {
+    const [large] = linesOf(await drawn(`# text: ${lines.replaceAll(" / ", " ")}\nEvery day`, { on: "none", shape, lang }), "large");
+    assert.equal(large.join(" / "), lines, `${shape} ${lang}`);
+  }
+});
+
 test("a poem keeps its lines, and an empty line of it stays one", chrome, async () => {
   const poem = ["Four floors, no lift,", "a dog behind the door,", "and then a glass of water", "from somebody I had never met."];
   const got = await drawn(`# quote:\n${poem.map((line) => `> ${line}`).join("\n")}\nIlse Brandt`);

@@ -13,6 +13,7 @@ const { LIB } = require("./helpers");
 const { SCALE, turned } = require(path.join(LIB, "look"));
 const { slide, css } = require(path.join(LIB, "slides"));
 const { lay, tooMany } = require(path.join(LIB, "fit"));
+const { UNITS } = require(path.join(LIB, "figure"));
 const { luminance, contrast } = require(path.join(LIB, "color"));
 const { read, wordsOf } = require(path.join(LIB, "outline"));
 const { launch } = require(path.join(LIB, "chrome"));
@@ -121,7 +122,7 @@ async function drawn(one, { on = "hopla", shape = "4:5", sign = null, lang = "en
     document.body.innerHTML = ${JSON.stringify(html)};
     await Promise.all([...document.images].map((image) => image.decode()));
     const began = performance.now();
-    const laid = await (${lay})(${JSON.stringify(SCALE)});
+    const laid = await (${lay})(${JSON.stringify(SCALE)}, ${JSON.stringify(UNITS)});
     return { ...laid, took: performance.now() - began, ...(laid.fault ? {} : (${seen})()) };
   })()`, 30_000);
   return { ...got, html, notes, slide: it, shape, width, height, signText: sign, brand: own, foot: height - (shape === "9:16" ? FOOT : 0) };
