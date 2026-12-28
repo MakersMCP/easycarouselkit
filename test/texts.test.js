@@ -131,6 +131,13 @@ test("each message SKILL.md answers is one the kit has, in these words", () => {
   for (const words of said) assert.ok(code.includes(made.get(words) || words), words);
 });
 
+test("each text says before the call what an .svg logo with words needs, as a run refuses it", () => {
+  for (const [name, words] of TEXTS) {
+    const logo = words.slice(words.search(/--logo <file>|`logo` is an SVG/));
+    assert.match(logo.slice(0, 420), /SVG (?:have to be|whose words are neither) outlines (?:or|nor) have their font in the file.*give a PNG/, name);
+  }
+});
+
 test("the files README.md lists are those a run writes, and no others", { skip: WITHOUT_CHROME }, () => {
   const outline = blocks(README, "markdown")[0];
   const made = withParams({ outline, for: ["linkedin", "tiktok"] });

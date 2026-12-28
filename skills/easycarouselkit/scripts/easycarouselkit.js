@@ -58,7 +58,9 @@ Options:
                       refused, or is the page itself where --theme asks for
                       another page than the brand's
   --logo <file>       an SVG or PNG file, or none: the brand's name stands in
-                      its place, and nothing where there is a sign
+                      its place, and nothing where there is a sign. Words in
+                      an SVG have to be outlines or have their font in the
+                      file; else give a PNG
   --font <family>     one font for all words, by its name in --fonts or on
                       this computer
   --sign <words>      a handle or an address for the foot of each slide, at
