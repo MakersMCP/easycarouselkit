@@ -65,7 +65,8 @@ test("a PDF of text has a page for each slide, its words in the order they are r
       `page ${at + 1}`,
     );
   });
-  assert.match(pages[1], /^Donaudampfschifffahrts-gesellschaftskapitänApipethatdripsisheardatnight\.$/);
+  // A hyphen is written only where the word is broken, which rests on how wide the font is.
+  assert.match(pages[1], /^(?=.*-)Donaudampf-?schifffahrts-?gesellschafts-?kapitänApipethatdripsisheardatnight\.$/);
   const all = [...objectsOf(pdf).values()].map(({ body }) => body).join("\n");
   assert.match(all, /\/Lang \(en\)/);
   assert.match(all, /\/Title \(Water finds a way\)/);

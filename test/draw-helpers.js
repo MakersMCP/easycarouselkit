@@ -173,9 +173,13 @@ function objectsOf(pdf) {
 function textOfPdf(pdf) {
   const all = objectsOf(pdf);
   const hex = (code) => Buffer.from(code, "hex").swap16().toString("utf16le");
+  // A code has two bytes, and one in a font Chrome writes as drawings, as it does one with
+  // PostScript outlines, like Noto Sans CJK.
   const table = (number) => {
     const letters = new Map();
-    const { stream } = all.get(Number(/\/ToUnicode (\d+)/.exec(all.get(number).body)[1]));
+    const { body } = all.get(number);
+    letters.digits = /\/Subtype \/Type3\b/.test(body) ? 2 : 4;
+    const { stream } = all.get(Number(/\/ToUnicode (\d+)/.exec(body)[1]));
     for (const { 1: rows } of stream.matchAll(/beginbfchar\n([\s\S]*?)endbfchar/g)) {
       for (const [, from, to] of rows.matchAll(/<(\w+)> <(\w+)>/g)) letters.set(parseInt(from, 16), hex(to));
     }
@@ -198,7 +202,7 @@ function textOfPdf(pdf) {
       if (name) font = fonts.get(name);
       else
         for (const [, codes] of shown.matchAll(/<(\w+)>/g))
-          for (const code of codes.match(/.{4}/g)) text += font.get(parseInt(code, 16)) ?? "?";
+          for (let at = 0; at < codes.length; at += font.digits) text += font.get(parseInt(codes.slice(at, at + font.digits), 16)) ?? "?";
     }
     return text.replace(/\s/g, "");
   });
