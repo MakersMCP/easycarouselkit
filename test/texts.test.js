@@ -131,6 +131,16 @@ test("each message SKILL.md answers is one the kit has, in these words", () => {
   for (const words of said) assert.ok(code.includes(made.get(words) || words), words);
 });
 
+test("each text says which logo has the brand's name beside it, on which slides, and how a call leaves the name out", () => {
+  const entry = (name) => flat(USAGE.slice(USAGE.indexOf(`  --${name} <`)).split(/\n(?= {2}--)/)[0]);
+  assert.match(entry("brand"), /A logo of it without words, about as wide as high, has the brand's name beside it on a cover, an end and a card, .* no --sign$/);
+  assert.match(entry("logo"), /A logo given here has no name beside it$/);
+  assert.match(flat(README), /has the brand's name beside it on a cover, an end and a single card, .*; a logo given by hand has none beside it, and no logo has one where there is a `--sign`/);
+  assert.match(SKILL, /gets the brand's name beside it on a cover, an end and a single card, .*; one given as `logo` gets none, and none stands there where there is a `sign`/);
+  // The name comes from brand.json as it stands, and the logo may hold it in a form the kit does not see.
+  assert.match(SKILL.split("## Look before you hand it over")[1], /is it the brand's and not the title of a page, and is it not in the logo already \(else give the logo's file as `logo`/);
+});
+
 test("each text says before the call what an .svg logo with words needs, as a run refuses it", () => {
   for (const [name, words] of TEXTS) {
     const logo = words.slice(words.search(/--logo <file>|`logo` is an SVG/));

@@ -69,7 +69,7 @@ function monoOf(faces) {
 
 // Every word the slides draw, for the fonts behind the brand's own: also the sign and the
 // brand's name, which can be in another script than the outline. The name never stands beside a
-// sign (slides.js), and where there is a logo only if that cannot be seen.
+// sign (slides.js).
 function wordsDrawn(job, lang) {
   const runs = job.outline.slides.flatMap((slide) => wordsOf(slide).flatMap((part) => part.runs));
   const { sign } = job.set;
@@ -98,7 +98,8 @@ async function settingOf(browser, job, look) {
   const behind = await standOn(browser, { ...wordsDrawn(job, lang), fonts: job.brand.fonts, mono: monoOf(faces) });
   const brand = look.turned({ ...job.brand, logo, stand: behind.stand, titled: behind.titled, named: behind.named, mono: behind.mono });
   return {
-    look: { ...look, css: `${look.css}\n${behind.css}` }, brand, pictures, files, from, faces, lang: job.set.lang, set: { ...job.set, lang },
+    look: { ...look, css: `${look.css}\n${behind.css}` }, brand, pictures, files, from, faces, lang: job.set.lang,
+    set: { ...job.set, lang, card: slides.length === 1 },
     before: behind.before, amiss: behind.amiss,
     title: job.outline.name || job.brand.name || "Carousel",
   };
@@ -338,7 +339,9 @@ async function drawOne(browser, setting, job, slide, book, { asks, draws }) {
   try {
     const faults = [];
     await refuseBroken(page, setting.faces);
-    const missing = await book.missing(page);
+    let missing = await book.missing(page);
+    // The name beside a sign goes where no font has its letters, as the sign is there without it too.
+    if (missing.length && (await page.evaluate("dropNames()"))) missing = await book.missing(page);
     if (missing.length) faults.push(lettersFault(slide, missing));
     const got = await layOut(page, look);
     if (got.fault) faults.push(await fitFault(browser, setting, slide, got.fault));
@@ -426,11 +429,13 @@ function lookOf({ look, brand, from, before }, book, done) {
     const drew = book.gone.get(family) || (family === "system-ui" && before.words) || family;
     return { family: drew, weight, file: face ? face.file : null, license };
   });
+  const named = numbersOf(done.filter(({ seen }) => seen.named)); // the slides with the name beside the logo
   const mark = done.flatMap(({ seen }) => seen.marks).find((src) => from.has(src));
   return {
     ground: brand.ground, ink: brand.ink, color: look.unused(brand) ? null : brand.color, theme: isDark(brand.ground) ? "dark" : "light",
     fonts: fonts.filter((one, at) => fonts.findIndex((other) => other.family === one.family && other.weight === one.weight) === at),
     logo: mark ? from.get(mark).file : null,
+    ...(named.length ? { named } : {}),
   };
 }
 
@@ -550,10 +555,10 @@ function fontNotes({ gone, others }) {
 }
 
 // Said where no font of the computer that the kit knows draws the letters as they should be
-// (accents.js). Those of the brand's name count where a slide has it: a mark without a file. Of the
-// signs with their stroke beside them those count that a slide has so.
+// (accents.js). Those of the brand's name count where a slide has it. Of the signs
+// with their stroke beside them those count that a slide has so.
 function accentNotes({ words, name, help }, done) {
-  const parts = done.some(({ seen }) => seen.marks.includes("")) ? [words, name] : [words];
+  const parts = done.some(({ seen }) => seen.parts.some(({ part }) => part === "name")) ? [words, name] : [words];
   const [beside, strays] = ["beside", "strays"].map((key) => [...new Set(parts.flatMap((part) => part[key]))]);
   const apart = [...new Set(done.flatMap((one) => one.apart))];
   const letters = strays.filter((letter) => !beside.includes(letter));

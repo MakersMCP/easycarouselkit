@@ -29,8 +29,9 @@ function svg(width, height, shapes) {
 }
 
 // A logo as pictures.js hands it over: an .svg of one part in each color, with the light of
-// each. `empty`: the air its file has around them, in shares of its height.
-function logo(name, colors, { wide = 300, high = 100, empty = 0, ground = null } = {}) {
+// each. `empty`: the air its file has around them, in shares of its height. `bare`: it is a sign
+// alone, whose brand's name stands beside it on cover, end and card.
+function logo(name, colors, { wide = 300, high = 100, empty = 0, ground = null, bare = false } = {}) {
   const air = high * empty;
   const part = (wide - 20 * (colors.length - 1)) / colors.length;
   const shapeOf = (color, at) =>
@@ -38,7 +39,7 @@ function logo(name, colors, { wide = 300, high = 100, empty = 0, ground = null }
   const [width, height] = [wide + 2 * air, high + 2 * air];
   const bytes = svg(width, height, colors.map(shapeOf).join(""));
   const parts = colors.map((color) => [luminance(color)]);
-  return { src: `${name}.svg`, mime: "image/svg+xml", bytes, width, height, ground, one: colors.length === 1, parts };
+  return { src: `${name}.svg`, mime: "image/svg+xml", bytes, width, height, ground, one: colors.length === 1, bare, parts };
 }
 
 const FONTS = { title: { family: "Inter", weight: 700 }, body: { family: "Inter", weight: 400, strong: 700 } };
@@ -112,12 +113,12 @@ function slidesOf(outline, lang = "") {
 
 // One slide laid out: what lay() gave, `html`, `notes`, and the facts of seen(). `one` is an
 // outline of one slide or a Slide of outline.js. A brand is given by name or whole.
-async function drawn(one, { on = "hopla", shape = "4:5", sign = null, lang = "en", theme = null } = {}) {
+async function drawn(one, { on = "hopla", shape = "4:5", sign = null, card = false, lang = "en", theme = null } = {}) {
   const dir = ["ar", "he"].includes(lang) ? "rtl" : "ltr";
   const it = typeof one === "string" ? slidesOf(one, lang)[0] : one;
   const own = typeof on === "string" ? BRANDS[on] : on;
   const [width, height] = SHAPES[shape];
-  const { html, notes } = slide(it, turned({ ...own, theme }), { shape, width, height, sign, lang, dir }, (name) => PICTURES[name] || null);
+  const { html, notes } = slide(it, turned({ ...own, theme }), { shape, width, height, sign, card, lang, dir }, (name) => PICTURES[name] || null);
   const got = await page.evaluate(`(async () => {
     document.body.innerHTML = ${JSON.stringify(html)};
     await Promise.all([...document.images].map((image) => image.decode()));
@@ -133,7 +134,8 @@ async function drawn(one, { on = "hopla", shape = "4:5", sign = null, lang = "en
 //   lines     { part, at: the number of its part, text, size, color, ground, heavy, left, right, top, bottom of its
 //             ink, base: the line it stands on, field: the number of its field, command: it is one command alone }
 //   pictures  { src, field, left, top, right, bottom: of what is seen of it, whole: nothing is cut off }
-//   mark, sign  a box, { kind: "own" | "ink" | "name" } with the mark; null where there is none
+//   mark, sign  a box, { kind: "own" | "ink" | "name" } with the mark; null where there is none. Of a
+//             mark with the name beside it `picture` is the logo's own box and `name` the name's
 //   commands  the size of each command
 //   loose     words that stand on no field's color
 function seen() {
@@ -149,7 +151,7 @@ function seen() {
   const fields = all.map((one) => ({ cls: one.className, color: hex(getComputedStyle(one).backgroundColor), ...boxOf(one) }));
   const fieldOf = (one) => all.indexOf(one.closest(".field,.frame"));
 
-  const parts = drawnOnes("[data-part],.mark.word,li>b");
+  const parts = drawnOnes("[data-part],.mark.word,.mark.named,li>b");
   const lines = [];
   const walk = document.createTreeWalker(document.querySelector("section"), NodeFilter.SHOW_TEXT);
   for (let node; (node = walk.nextNode()); ) {
@@ -208,10 +210,12 @@ function seen() {
   const [mark] = drawnOnes(".mark");
   const [sign] = drawnOnes(".sign");
   const kindOf = (one) => (one.matches(".word") ? "name" : one.matches(".mono") ? "ink" : "own");
+  const [picture, name] = mark?.matches(".named") ? mark.children : [mark, null];
+  const both = name ? { picture: boxOf(picture), name: boxOf(name) } : {};
   return {
     fields, lines, pictures, signs: drawnOnes(".sign").length,
     commands: drawnOnes("code").map((one) => parseFloat(getComputedStyle(one).fontSize)),
-    mark: mark ? { kind: kindOf(mark), field: fieldOf(mark), ...boxOf(mark) } : null,
+    mark: mark ? { kind: kindOf(picture), field: fieldOf(mark), ...boxOf(mark), ...both } : null,
     sign: sign ? { field: fieldOf(sign), ...boxOf(sign) } : null,
   };
 }
@@ -258,7 +262,7 @@ function wrongWith(got) {
   }
   for (const [at, a] of lines.entries()) {
     const others = lines.slice(at + 1).filter((b) => a.at !== b.at).map((b) => ({ ...b, say: `"${b.text.slice(0, 20)}"` }));
-    const logos = mark && mark.kind !== "name" ? [{ ...mark, say: "the logo" }] : []; // a name is one of the lines
+    const logos = mark && mark.kind !== "name" ? [{ ...(mark.picture || mark), say: "the logo" }] : []; // a name is one of the lines
     for (const one of [...others, ...pictures.map((each) => ({ ...each, say: each.src })), ...logos]) {
       if (across(a, one)) wrong.push(`"${a.text.slice(0, 20)}" and ${one.say} lie over each other`);
     }

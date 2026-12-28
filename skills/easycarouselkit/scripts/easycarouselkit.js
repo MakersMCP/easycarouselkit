@@ -33,7 +33,10 @@ end. There can be 35 slides, and one alone is a card.
 Options:
   --brand <dir>       an easybrandkit folder, or its brand.json or _brand.yml:
                       the colors, the fonts by name and the logo (default:
-                      black and white in the system's font)
+                      black and white in the system's font). A logo of it
+                      without words, about as wide as high, has the brand's
+                      name beside it on a cover, an end and a card, where
+                      there is room and no --sign
   --fonts <dir>       an easyfontkit folder or its fonts.css: the font files
                       (default: the brand's font where this computer has it)
   --pictures <dir>    where the pictures named in the outline are, or a file
@@ -58,9 +61,10 @@ Options:
                       refused, or is the page itself where --theme asks for
                       another page than the brand's
   --logo <file>       an SVG or PNG file, or none: the brand's name stands in
-                      its place, and nothing where there is a sign. Words in
-                      an SVG have to be outlines or have their font in the
-                      file; else give a PNG
+                      its place, and nothing where there is a --sign. Words
+                      in an SVG have to be outlines or have their font in the
+                      file; else give a PNG. A logo given here has no name
+                      beside it
   --font <family>     one font for all words, by its name in --fonts or on
                       this computer
   --sign <words>      a handle or an address for the foot of each slide, at

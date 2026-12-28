@@ -12,12 +12,13 @@
 //          names of the fonts behind its own, the computer's among them; `titled` and `named`,
 //          those in titles and in the brand's name, where they are others; `mono`, those for
 //          commands; `logo`, each of its files with `src`, its name beside the page
-// set      { shape: "4:5", width: 1080, height: 1350, sign: "@acme" | null, lang, dir }
+// set      { shape: "4:5", width: 1080, height: 1350, sign: "@acme" | null, card, lang, dir };
+//          `card`: this slide is the only one
 // picture  gives for a name of the outline the Prepared of pictures.js, with `src`
 //
 // This file says what may stand where and how large it may be. It does not know how wide a
 // word is: lib/fit.js finds the seam, the sizes and the breaks in the page, from what stands
-// here in data-plans, data-fit, data-mark and data-sizes.
+// here in data-plans, data-fit, data-mark, data-least and data-sizes.
 //
 //   data-plans  [{ cls, seams, under, strip, cost }]: arrangements of the fields, the first that
 //               holds the words is taken, but of those with a `cost` the best. `seams` are the
@@ -154,14 +155,19 @@ function partsOf(slide, brand, set, picture) {
   // the same twice. Whether a logo may stand in one ink fit.js sees from its pixels, and one
   // that may not and is `faint` keeps its colors there. The area of its ink is the same for
   // every brand, as a wide one looks larger than a round one of its height; `lowWide` is the
-  // least height of one with letters in it.
+  // least height of one with letters in it. A brand's own logo that is a sign alone (`bare`) has the
+  // name beside it on a cover, an end and a card, as a site's header has the two: they are one
+  // element, whose name goes again where there is no room for it (fit.js).
   function mark(color, big) {
     const word = brand.name && !set.sign ? { name: brand.name, size: big || !carries(color) ? 64 : 40 } : null;
     if (!files.length) return word ? `<div class="mark word" style="font-size:${word.size}px">${escaped(brand.name)}</div>` : "";
     const { file, own, faint } = logoOn(files, color, home);
     const size = big ? { area: 11500, low: 44, high: 116, wide: 520 } : { area: 2900, low: 28, high: 60, wide: 420 };
     const asked = data("mark", { src: file.src, word, many: !file.one, faint, ...size, lowWide: 44 });
-    return own ? `<img class="mark" src="${escaped(file.src)}" alt="" ${asked}>` : `<i class="mark mono" ${asked}></i>`;
+    const drawn = (cls, more) => (own ? `<img class="${cls}" src="${escaped(file.src)}" alt="" ${more}>` : `<i class="${cls} mono" ${more}></i>`);
+    if (!word || !file.bare || brand.logoFile || !(big || set.card)) return drawn("mark", asked);
+    const least = data("least", carries(color) ? 40 : READ_AT);
+    return `<div class="mark named" ${asked}>${drawn("logo", "")}<span class="word" dir="auto" ${least}>${escaped(brand.name)}</span></div>`;
   }
   function sign(big) {
     if (!set.sign) return "";
@@ -544,6 +550,8 @@ s{text-decoration-thickness:.07em}
 /* The logo and the sign, in one line at a field's foot. */
 .mark{display:block;flex:none;color:var(--ink)}
 .mono{background:var(--ink)}
+.named{display:flex;align-items:center}
+.named>*{display:block;flex:none}
 .word{
   font-family:var(--name);font-weight:var(--title-weight);font-stretch:var(--title-stretch);
   white-space:nowrap;text-box:trim-both cap alphabetic}

@@ -242,6 +242,54 @@ test("a logo's parts are told by their luminances, and whether all of it is one 
   assert.equal((await logoOf({ logo: path.join(folder({ "l.png": png(3000, 1) }), "l.png") })).logo.files[0].parts.length, 1);
 });
 
+// Letters of straight strokes, 6 wide and 10 high, of a name in two lines.
+const STROKES = {
+  B: "M0 0H5V5H0V10H6V5M0 0V10", R: "M0 10V0H6V5H0L6 10", E: "M6 0H0V10H6M0 5H4", A: "M0 10 3 0 6 10M1 7H5", D: "M0 0H4L6 5 4 10H0Z",
+  S: "M6 0H0V5H6V10H0", H: "M0 0V10M6 0V10M0 5H6", O: "M0 0H6V10H0Z", P: "M0 10V0H6V6H0",
+};
+const lettersOf = (lines, color) => lines.flatMap((line, row) => [...line].map((letter, at) =>
+  `<path transform="translate(${at * 11} ${row * 16})" d="${STROKES[letter]}" fill="none" stroke="${color}" stroke-width="2"/>`)).join("");
+
+test("a logo is a sign alone where it is at most half as wide again as high and does not look as if it held words", chrome, async () => {
+  const square = 'viewBox="0 0 60 60"';
+  const field = '<rect width="60" height="60" rx="14" fill="#1a6b45"/>';
+  const dots = (x, y) => `<circle cx="${10 + 20 * x}" cy="${10 + 20 * y}" r="7" fill="#1a6b45"/>`;
+  const name = lettersOf(["BREAD", "SHOP"], "#1a6b45");
+  const cases = {
+    letter: [svg(`${field}<g transform="translate(18 10) scale(4)">${lettersOf(["R"], "#fff")}</g>`, square), true],
+    letters: [svg(`${field}<g transform="translate(10 18) scale(2.4)">${lettersOf(["AB"], "#fff")}</g>`, square), true, "Aspen Baker"],
+    ring: [svg('<circle cx="30" cy="30" r="24" fill="none" stroke="#1a6b45" stroke-width="10"/>', square), true],
+    upright: [svg('<path d="M30 0 50 40 30 60 10 40Z" fill="#1a6b45"/>', square), true],
+    aired: [svg('<circle cx="100" cy="30" r="20" fill="#1a6b45"/>', 'viewBox="0 0 200 60"'), true], // by its ink, and not by its file
+    dots: [svg([0, 1, 2].flatMap((x) => [0, 1, 2].map((y) => dots(x, y))).join(""), square), true],
+    bars: [svg([0, 1, 2, 3].map((at) => `<rect x="${at * 15}" y="${45 - at * 15}" width="10" height="${15 + at * 15}" fill="#1a6b45"/>`).join(""), square), true],
+    colors: [svg(["#ef4444", "#f59e0b", "#10b981", "#6d28d9"].map((color, at) => `<rect x="${(at % 2) * 31}" y="${at > 1 ? 31 : 0}" width="29" height="29" fill="${color}"/>`).join(""), square), true],
+    fading: [svg(`<linearGradient id="g"><stop stop-color="#f09"/><stop offset="1" stop-color="#09f"/></linearGradient>${field.replace("#1a6b45", "url(#g)")}`, square), true],
+    half: [svg('<rect width="90" height="60" fill="#1a6b45"/>', 'viewBox="0 0 90 60"'), true],
+    wider: [svg('<rect width="93" height="60" fill="#1a6b45"/>', 'viewBox="0 0 93 60"'), false],
+    name: [svg(`<g transform="scale(1 1.4)">${name}</g>`, 'viewBox="-4 -4 60 48"'), false],
+    inside: [svg(`<rect x="-4" y="-4" width="60" height="48" fill="#1a6b45"/><g transform="translate(0 4) scale(1 1.2)">${lettersOf(["BREAD", "SHOP"], "#fff")}</g>`, 'viewBox="-4 -4 60 48"'), false],
+    cut: [svg(`<mask id="m"><rect x="-4" y="-4" width="60" height="48" fill="#fff"/><g transform="translate(0 4) scale(1 1.2)">${lettersOf(["BREAD", "SHOP"], "#000")}</g></mask><rect x="-4" y="-4" width="60" height="48" fill="#1a6b45" mask="url(#m)"/>`, 'viewBox="-4 -4 60 48"'), false],
+  };
+  // A name of few letters, or with few kinds of them, is told by how many the brand's name has.
+  const three = `${field}<g transform="translate(10 21) scale(1.5)">${lettersOf(["ODA"], "#fff")}</g>`;
+  const growing = [4, 6, 8].map((r, at) => `<circle cx="${10 + 19 * at}" cy="${10 + 19 * at}" r="${r}" fill="#1a6b45"/>`).join("");
+  Object.assign(cases, {
+    short: [svg(three, square), false, "Oda"],
+    shortest: [svg(`${field}<g transform="translate(10 18) scale(2.4)">${lettersOf(["HR"], "#fff")}</g>`, square), false, "HR"],
+    twoLines: [svg(`<g transform="scale(1 1.2)">${lettersOf(["BEE", "BOP"], "#1a6b45")}</g>`, 'viewBox="-4 -4 38 42"'), false, "Bee Bop"],
+    fewer: [svg(growing, square), true, "Rowing Club"], // fewer shapes than the name has letters
+    monogram: [svg(three, square), true, "Oslo Dance Academy"],
+  });
+  const told = {};
+  for (const [one, [drawing, , name = "Acme"]] of Object.entries(cases)) {
+    const { faults, logo } = await logoOf({ brand: brandFolder({ name }, { "logo-01.svg": drawing }) });
+    assert.deepEqual(faults, [], one);
+    told[one] = logo.files[0].bare;
+  }
+  assert.deepEqual(told, Object.fromEntries(Object.entries(cases).map(([one, [, bare]]) => [one, bare])));
+});
+
 test("a brand's .svg that no slide can have gives way to the .png beside it, which keeps its own ground; with none it is left out; and both are said", chrome, async () => {
   const words = svg('<text y="15">Hopla</text>');
   const swapped = await logoOf({ brand: brandFolder({}, { "logo-01.svg": words }) });

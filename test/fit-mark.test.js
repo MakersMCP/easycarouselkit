@@ -4,9 +4,11 @@
 // without a page, in slides.test.js.
 
 const assert = require("node:assert/strict");
+const path = require("node:path");
 const test = require("node:test");
-const { WITHOUT_CHROME } = require("./helpers");
+const { LIB, WITHOUT_CHROME } = require("./helpers");
 const { BRANDS, brand, logo, open, close, drawn, wrongWith, words: some } = require("./look-helpers");
+const { SCALE } = require(path.join(LIB, "look"));
 
 const chrome = { skip: WITHOUT_CHROME };
 
@@ -26,6 +28,14 @@ const LOGOS = {
   white: brand("Dune", "#ffffff", "#111111", null, [logo("white", ["#ffffff"])]),
   ringed: brand("Rye", "#ffffff", "#111111", null, [touching("ringed", ["#ffd400", "#111111"])]),
   touchingPale: brand("Rye", "#ffffff", "#111111", null, [touching("touchingPale", ["#ffd400", "#ffe14d"])]),
+  // Signs alone: square, upright, and of two colors, with names of 3, 24 and 60 letters.
+  bare: brand("Oda", "#ffffff", "#111111", "#1a6b45", [logo("bare", ["#111111"], { wide: 100, bare: true })]),
+  society: brand("Saltmarsh Rowing Society", "#ffffff", "#111111", "#1a6b45", [logo("society", ["#1a6b45", "#111111"], { wide: 140, bare: true })]),
+  upright: brand("Kite Loom", "#101c3c", "#ffffff", "#e2b04a", [logo("upright", ["#e2b04a"], { wide: 50, bare: true })]),
+  ember: brand("Ember", "#ffffff", "#8a5a50", "#ff4a1c", [logo("ember", ["#2a1410"], { wide: 90, bare: true })]), // its color carries no small words
+  longest: brand("The Honourable Society of Bread and Butter Bakers of Aberdeen", "#ffffff", "#111111", "#1a6b45", [
+    logo("longest", ["#111111"], { wide: 100, bare: true }),
+  ]),
   twoPale: brand("Dune", "#ffffff", "#111111", null, [logo("twoPale", ["#ffffff", "#f3f0ea"])]),
 };
 // Logos so many times as wide as they are high.
@@ -422,4 +432,95 @@ test("the longer a sign gets, the more gives way: its size, the logo's size, the
   assert.deepEqual([list[0], list, list.at(-1)], [order[0], order.filter((stage) => list.includes(stage)), order[2]]);
   const wide = await drawn(LIST, { sign: "instagram.com/the.long.bakery.of.ilse.bo", on: "long" });
   assert.deepEqual([wide.mark, wide.logo, wrongWith(wide)], [null, false, []]);
+});
+
+// ─── the name beside a sign ───────────────────────────────────────────────
+
+const KINDS = [
+  COVER, "# cover: Bread that waits\nand sells itself in the morning", "# end: Come by", "# end: Come by\nhopla.example", LIST,
+  "# text: Bread is patience\nand a little salt", "# number: 42 loaves\nbefore six", "# quote:\n> Bread is patience\nIlse",
+  "# picture: Bread\n![x](wide.png)", "# picture: Bread\n![x](phone.png)", "# compare: Bread\n## Then\ncold\n## Now\nwarm",
+];
+const isOpening = (outline) => /^# (?:cover|end):/.test(outline);
+const middleOf = ({ top, bottom }) => (top + bottom) / 2;
+const nameOf = ({ lines }) => lines.find(({ part }) => part === "name");
+
+// Many sites draw their logo as a small sign and set the name beside it as text, so the file has the
+// sign alone, and the brand's name stood nowhere.
+test("a sign alone has the brand's name behind it on cover, end and card, as one thing, in either direction", chrome, async () => {
+  for (const [on, name] of [["bare", "Oda"], ["society", "Saltmarsh Rowing Society"], ["upright", "Kite Loom"], ["ember", "Ember"]]) {
+    for (const shape of ["4:5", "1:1", "9:16"]) {
+      for (const outline of KINDS) {
+        const got = await drawn(outline, { on, shape, card: !isOpening(outline) });
+        const say = `${on} ${shape} ${outline}`;
+        assert.deepEqual(wrongWith(got), [], say);
+        if (isOpening(outline) && !outline.includes("\n")) assert.ok(got.mark?.name, say);
+        if (!got.mark?.name) continue; // words can need the place
+        const { picture, name: letters } = got.mark;
+        const line = nameOf(got);
+        assert.deepEqual([line.text, line.heavy], [name, 700], say);
+        near(middleOf(picture), middleOf(letters), 0.6);
+        near(letters.left - picture.right, high(picture) / 3, 0.6);
+        assert.ok(SCALE.some((size) => Math.abs(size - line.size) < 0.01) && line.size >= 40, `${say}: ${line.size}`);
+        const share = line.size / high(picture);
+        assert.ok(share > 0.6 && share < 0.76, `${say}: ${line.size} px beside a sign of ${high(picture)}`);
+      }
+    }
+  }
+  const right = await drawn("# cover: نخبز كل ليلة", { on: "bare", lang: "ar" });
+  assert.deepEqual(wrongWith(right), []);
+  near(right.mark.picture.right, 1000);
+  near(right.mark.picture.left - right.mark.name.right, high(right.mark.picture) / 3, 0.6);
+});
+
+test("the sign is alone on the slides between, beside a sign of the call, and in a logo given by hand", chrome, async () => {
+  const unnamed = { ...LOGOS.bare, name: "" };
+  const byHand = { ...LOGOS.bare, logoFile: "source/logo.svg" };
+  for (const outline of KINDS) {
+    const all = [[{ on: byHand, card: true }, { on: { ...unnamed, logoFile: "source/logo.svg" }, card: true }]];
+    all.push([{ on: "bare", sign: "@oda", card: true }, { on: unnamed, sign: "@oda", card: true }]);
+    if (!isOpening(outline)) all.push([{ on: "bare" }, { on: unnamed }]);
+    for (const [asked, never] of all) {
+      const [got, without] = [await drawn(outline, asked), await drawn(outline, never)];
+      assert.deepEqual([wrongWith(got), got.mark, got.parts, got.seam], [[], without.mark, without.parts, without.seam], outline);
+    }
+  }
+});
+
+test("a name beside the sign costs no word its size, and has the place a short line of a cover leaves", chrome, async () => {
+  const covers = ["Put the sensor on the floor\nA four minute read for anyone with a cellar", "Letters by boat\nin May"].map((words) => `# cover: ${words}`);
+  const slides = [...covers, "# end: Come by\nshop.example", ...KINDS.filter((outline) => !isOpening(outline))];
+  const wide = [];
+  for (const on of ["bare", "upright", "ember", "society"]) {
+    for (const shape of ["4:5", "1:1", "9:16"]) {
+      for (const outline of slides) {
+        const got = await drawn(outline, { on, shape, card: true });
+        const without = await drawn(outline, { on: { ...LOGOS[on], name: "" }, shape, card: true });
+        const sizes = ({ parts }) => parts.filter(({ part }) => part !== "name").map(({ size }) => size);
+        sizes(got).forEach((size, at) => assert.ok(size >= sizes(without)[at], `${on} ${shape} ${outline}: ${sizes(got)} for ${sizes(without)}`));
+        if (outline === covers[1]) wide.push(Boolean(got.mark?.name));
+      }
+    }
+  }
+  assert.deepEqual(wide.slice(0, 9), Array(9).fill(true), JSON.stringify(wide));
+});
+
+test("where the name has no place the sign stands alone, and the slide is as it is without the name", chrome, async () => {
+  const kept = { true: 0, false: 0 };
+  const full = `# end: ${some(20)}\n${some(20)}\nhopla.example/bread`;
+  const lists = [2, 4, 5].map((count) => `# list: Bread\n${Array(count).fill("- Every loaf has a night to itself").join("\n")}\n\nand a little salt`);
+  for (const [on, outlines] of [["longest", KINDS], ["society", [full, ...lists]], ["bare", [full, ...lists]]]) {
+    for (const shape of ["4:5", "1:1", "9:16"]) {
+      for (const outline of outlines) {
+        const got = await drawn(outline, { on, shape, card: true });
+        const say = `${on} ${shape} ${outline}`;
+        assert.deepEqual(wrongWith(got), [], say);
+        kept[Boolean(got.mark?.name)]++;
+        if (got.mark?.name) continue;
+        const without = await drawn(outline, { on: { ...LOGOS[on], name: "" }, shape, card: true });
+        assert.deepEqual([got.mark, got.parts, got.seam, got.plan], [without.mark, without.parts, without.seam, without.plan], say);
+      }
+    }
+  }
+  assert.ok(kept.true > 5 && kept.false > 20, JSON.stringify(kept));
 });

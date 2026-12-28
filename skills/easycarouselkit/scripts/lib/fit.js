@@ -60,6 +60,7 @@ async function lay(SCALE, UNITS) {
   const LOGO_SIDE = 50; //  between the logo and what stands beside it
   const WORDS_SIDE = 120; // between it and words, but on cover and end: nearer it looks like an emoji of theirs
   const FIELD_AIR = 40; //  from the lowest letter to the edge of its field
+  const NAME_HIGH = 0.75; // the size of a name beside a sign, in shares of the sign's height
   const BLOCK_AIR = 24; //  from the ink of one text to that of the next, at the least
   const NO_LIMIT = 9999;
 
@@ -107,7 +108,10 @@ async function lay(SCALE, UNITS) {
 
   // ─── the logo and the sign ──────────────────────────────────────────────
 
-  const logos = new Map(); // of each mark that is a picture: { ratio, low, full, wide(width) }
+  // Of each mark that is a picture: { ratio, low, full, wide(width) }. One with the name beside it
+  // has these of the two together, and `alone`, those of its picture without the name.
+  const logos = new Map();
+  const named = []; //        those with the name beside them, with their pictures: [mark, picture]
   let anyGone = false; //     a logo whose colors are not seen on its field went
   let tooWide = false; //     a logo that would be too low to be read went
 
@@ -119,6 +123,7 @@ async function lay(SCALE, UNITS) {
   async function readLogos() {
     for (let mark of section.querySelectorAll(".mark[data-mark]")) {
       const asked = told(mark, "mark");
+      let picture = mark.matches(".named") ? mark.firstElementChild : mark;
       const { data, width, height } = await inkOf(asked.src);
       const ink = inkBox(data, width, height);
       if (!opening && lowestOf(asked, ratioOf(ink)) * ratioOf(ink) > asked.wide) {
@@ -126,17 +131,73 @@ async function lay(SCALE, UNITS) {
         mark.remove();
         continue;
       }
-      if (mark.tagName !== "IMG" && asked.many && !partsOfOneColor(data, width, height)) {
+      if (picture.tagName !== "IMG" && asked.many && !partsOfOneColor(data, width, height)) {
         if (!asked.faint) {
           anyGone = true;
           if (asked.word) mark.replaceWith(nameMark(asked.word));
           else mark.remove();
           continue;
         }
-        mark = await inOwnColors(mark, asked.src);
+        mark = picture = await inOwnColors(mark, asked.src);
       }
-      logos.set(mark, logoOf(mark, asked, ink, width, height));
+      const logo = logoOf(picture, asked, ink, width, height);
+      if (picture === mark) logos.set(mark, logo);
+      else {
+        if (mark.querySelector(".word")) {
+          logos.set(mark, withName(mark, logo));
+          named.push([mark, picture]);
+        }
+        signAlone(mark, picture, logo);
+      }
     }
+  }
+
+  // A sign and the name beside it, measured as one. The name is a size of the scale, at most NAME_HIGH
+  // of the sign's height, so that its letters look as heavy as the sign: beside a sign that is too low
+  // for the least size its field allows the sign grows. Where the two have to be smaller they go
+  // down together from one size of the scale to the next.
+  function withName(mark, sign) {
+    const name = mark.lastElementChild;
+    const least = told(name, "least");
+    const high = Math.max(sign.full / sign.ratio, least / NAME_HIGH);
+    const sizes = SCALE.filter((size) => size > least && size <= NAME_HIGH * high).reverse().concat(least);
+    const [largest] = sizes;
+    const gap = high / 3;
+    const full = high * sign.ratio + gap + nameWide(name, largest);
+    function wide(width) {
+      const share = (sizes.find((size) => (full * size) / largest <= width) || least) / largest;
+      sign.wide(high * sign.ratio * share);
+      mark.style.gap = `${(gap * share).toFixed(1)}px`;
+      name.style.fontSize = `${largest * share}px`;
+    }
+    wide(full);
+    return { ratio: full / high, low: (high * least) / largest, full, wide, alone: sign };
+  }
+  // Measured beside the slide's own elements, as the corner it can stand in is not shown yet.
+  function nameWide(name, size) {
+    const copy = name.cloneNode(true);
+    copy.style.cssText = `position:absolute;font-size:${size}px`;
+    section.append(copy);
+    const { width } = copy.getBoundingClientRect();
+    copy.remove();
+    return width;
+  }
+
+  // Puts the sign in the place of the two, and the two in the place of the sign.
+  function signAlone(mark, picture, sign = logos.get(mark).alone) {
+    picture.classList.replace("logo", "mark");
+    picture.dataset.mark = mark.dataset.mark;
+    mark.replaceWith(picture);
+    logos.set(picture, sign);
+    sign.wide(sign.full);
+  }
+  function signWithName(mark, picture) {
+    picture.replaceWith(mark);
+    mark.prepend(picture);
+    picture.classList.replace("mark", "logo");
+    delete picture.dataset.mark;
+    const both = logos.get(mark);
+    both.wide(both.full);
   }
 
   async function inOwnColors(mark, src) {
@@ -297,10 +358,10 @@ async function lay(SCALE, UNITS) {
   }
 
   // A logo wider than its row, as in the column beside an upright picture, gets smaller, and goes
-  // where it could not be read then.
+  // where it could not be read then, and one with its name beside it on cover and end too.
   function logoWithin(mark, logo, wide) {
     logo.wide(Math.min(logo.full, wide));
-    if (!opening && wide / logo.ratio < logo.low) mark.style.display = "none";
+    if ((!opening || logo.alone) && wide / logo.ratio < logo.low) mark.style.display = "none";
   }
 
   // A name longer than its row gets smaller on cover and end, and lines below 40 px. On the
@@ -1240,6 +1301,30 @@ async function lay(SCALE, UNITS) {
     return best ? settingOf(block, size, [...texts.slice(0, -1), best]) : null;
   }
 
+  // The slide that was found for signs alone, laid out once more with the name beside them. A slide is
+  // laid out for its words, so the name has only the room they leave: where one of them would be
+  // smaller for it, or it would not stand clear of them, the signs stay alone.
+  function withNames(alone) {
+    for (const [mark, picture] of named) signWithName(mark, picture);
+    known.clear();
+    const best = solve();
+    if (best && nameStands(best) && sizesOf(best).every((size, at) => size >= sizesOf(alone)[at])) return best;
+    for (const [mark, picture] of named) signAlone(mark, picture);
+    known.clear();
+    return alone;
+  }
+  function nameStands(best) {
+    enter(best.plan, false);
+    const inRow = [...fields.querySelectorAll(".row>.named,.strip>.named")].filter((mark) => shown(mark.parentElement));
+    const isHit = best.parts.some(({ places }) => places.some(({ hit }) => hit));
+    return inRow.every(shown) && !isHit && keptApart(best);
+  }
+  // The size of each block, in the order of the blocks, which no plan changes.
+  function sizesOf({ parts }) {
+    const sizes = new Map(parts.flatMap(({ places }) => places.flatMap(({ picked }) => picked.map(({ block, size }) => [block, size]))));
+    return [...blocks.values()].map((block) => sizes.get(block) || 0);
+  }
+
   // The slide laid out once more, as one that never had a logo: its words may have been smaller,
   // or have had more lines, for one that is not there now.
   function withoutLogo() {
@@ -1463,7 +1548,10 @@ async function lay(SCALE, UNITS) {
     corner.style.display = "block";
     const image = fields.querySelector(".frame img");
     const free = image.clientWidth - Math.min(image.clientWidth, (image.clientHeight * image.naturalWidth) / image.naturalHeight);
-    if (free < corner.getBoundingClientRect().width + pixels(corner, "insetInlineStart") + LOGO_SIDE) corner.style.display = "none";
+    const isTooWide = () => free < corner.getBoundingClientRect().width + pixels(corner, "insetInlineStart") + LOGO_SIDE;
+    const inCorner = named.find(([mark]) => mark.parentElement === corner);
+    if (inCorner && isTooWide()) signAlone(...inCorner);
+    if (isTooWide()) corner.style.display = "none";
   }
 
   // ─── the run ────────────────────────────────────────────────────────────
@@ -1473,6 +1561,7 @@ async function lay(SCALE, UNITS) {
   giveOwnRow();
   for (const element of section.querySelectorAll("[data-fit]")) blocks.set(element, readBlock(element));
   let best = tooLong ? null : solve();
+  if (best && named.length) best = withNames(best);
   if (!best) {
     ease();
     best = tooLong ? null : solve();

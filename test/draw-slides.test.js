@@ -9,8 +9,8 @@ const path = require("node:path");
 const test = require("node:test");
 const { dir, LIB, WITHOUT_CHROME, withParams } = require("./helpers");
 const { measure } = require(path.join(LIB, "picturefile"));
-const { png } = require("./kits");
-const { HOPLA, close, inter, jobOf, open, picture, planted, slidesDrawn } = require("./draw-helpers");
+const { png, svg, YML, brandFolder } = require("./kits");
+const { HOPLA, close, inter, jobOf, open, picture, planted, slidesDrawn, textOfPdf } = require("./draw-helpers");
 
 const chrome = { skip: WITHOUT_CHROME };
 test.before(() => (WITHOUT_CHROME ? null : open()));
@@ -197,6 +197,31 @@ test("slides without the logo are named in one note", chrome, async () => {
   const photo = jobOf("# picture:\n![x](wall.png)", { pictures: [["wall.png", picture("wall.png", 1200, 900)]] });
   const bare = said(await slidesDrawn(photo, without("")), "brand");
   assert.deepEqual(bare, ["No slide has the logo, as the words or the picture need its place."]);
+});
+
+// A brand whose logo is a sign alone, from its folder to the texts.
+test("a whole run has the brand's name beside its sign on the first and the last slide and on a card, and says so", chrome, () => {
+  const sign = svg('<rect width="60" height="60" rx="14" fill="#1a6b45"/>', 'viewBox="0 0 60 60"');
+  const made = (name, params) => {
+    const brand = brandFolder({ name }, { "logo-01.svg": sign, "_brand.yml": YML.replace("name: Acme", `name: "${name}"`) });
+    const { status, stdout, stderr } = withParams({ outline: "# Water finds a way", brand, lang: "en", json: true, ...params });
+    assert.equal(status, 0, stderr);
+    const { dir: given, look, pdf } = JSON.parse(stdout);
+    const at = path.join(dir, given);
+    const said = fs.readFileSync(path.join(at, "CAROUSEL.md"), "utf8").split("\n").find((line) => line.startsWith("- the logo"));
+    return { named: look.named, said, words: pdf ? textOfPdf(fs.readFileSync(path.join(at, pdf.file))) : [] };
+  };
+  const logo = "- the logo `source/brand/logo-01.svg`";
+  const deck = made("Tide & Well", { outline: "# Water finds a way\n\n# text: Air\n\n# end: Come by" });
+  assert.deepEqual([deck.named, deck.said], [[1, 3], `${logo}, on slides 1 and 3 with the brand's name beside it`]);
+  // As words in the PDF too.
+  assert.deepEqual(deck.words.map((text) => text.includes("Tide&Well")), [true, false, true]);
+  const card = made("Tide & Well", { outline: "# text: Air\nWater" });
+  assert.deepEqual([card.named, card.said], [[1], `${logo}, on slide 1 with the brand's name beside it`]);
+  // A name with a letter no font has is no reason to refuse the words of the slide: the sign is there without it.
+  for (const [name, params] of [["Tide \uE9A5", {}], ["Tide & Well", { sign: "@tidewell" }]]) {
+    assert.deepEqual([made(name, params).named, made(name, params).said], [undefined, logo], name);
+  }
 });
 
 // The answer said that the words needed the logo's place, whatever the reason was.

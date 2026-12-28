@@ -313,7 +313,8 @@ function lookSection({ look, sign }) {
   ].filter(Boolean);
   const lines = ["## The look", ""];
   if (colors.length) lines.push(`- ${colors.join(", ")}${look.theme ? `, ${look.theme}` : ""}`);
-  if (look.logo) lines.push(`- the logo ${file(look.logo)}`);
+  const named = look.named ? `, on ${look.named.length === 1 ? "slide" : "slides"} ${list(look.named.map(String))} with the brand's name beside it` : "";
+  if (look.logo) lines.push(`- the logo ${file(look.logo)}${named}`);
   if (sign) lines.push(`- the sign ${md(sign)}`);
   const fonts = fontLines(look.fonts || []);
   lines.push(...fonts);

@@ -12,7 +12,8 @@
 //   li > b               the number of an item
 //   .sign                the sign at the foot
 //   .mark                the logo: an <img>, an element painted through a mask, or .word,
-//                        the brand's name in letters
+//                        the brand's name in letters; or .named, which holds such a logo as
+//                        .logo and the name beside it
 //   code                 a command, whose letters are a little smaller than its line's
 
 const { fontsCss } = require("./fontscss");
@@ -517,17 +518,18 @@ function placed(image) {
 async function wrongPictures(section, srcs) {
   const wrong = [];
   const images = [...section.querySelectorAll("img")].filter(shown);
-  const own = images.filter((image) => !image.matches(".mark"));
+  const isLogo = (image) => image.matches(".mark,.logo");
+  const own = images.filter((image) => !isLogo(image));
   if (own.map((image) => image.getAttribute("src")).join("\n") !== srcs.join("\n")) {
     wrong.push(`it shows ${own.length} pictures and not its ${srcs.length}`);
   }
   for (const image of images) {
-    const said = image.matches(".mark") ? "the logo" : `the picture ${image.getAttribute("src")}`;
+    const said = isLogo(image) ? "the logo" : `the picture ${image.getAttribute("src")}`;
     if (!image.complete || !image.naturalWidth) wrong.push(`${said} did not come`);
     else if (image.getBoundingClientRect().width < 2 || image.getBoundingClientRect().height < 2) wrong.push(`${said} has no place`);
-    else if (!image.matches(".mark") && !placed(image).even) wrong.push(`${said} is drawn out of shape`);
+    else if (!isLogo(image) && !placed(image).even) wrong.push(`${said} is drawn out of shape`);
     else {
-      const box = image.matches(".mark") ? image.getBoundingClientRect() : placed(image).seen;
+      const box = isLogo(image) ? image.getBoundingClientRect() : placed(image).seen;
       const over = [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]].some(([x, y]) => {
         const point = [box.left + box.width * x, box.top + box.height * y];
         const all = document.elementsFromPoint(...point);
@@ -536,9 +538,9 @@ async function wrongPictures(section, srcs) {
       if (over) wrong.push(`${said} lies under something or runs out of its slide`);
     }
   }
-  for (const mark of [...section.querySelectorAll(".mark")].filter(shown)) {
+  for (const mark of [...section.querySelectorAll(".mark,.logo")].filter(shown)) {
     const address = /url\("([^"]+)"\)/.exec(getComputedStyle(mark).maskImage);
-    if (mark.tagName === "IMG" || mark.matches(".word")) continue;
+    if (mark.tagName === "IMG" || mark.matches(".word,.named")) continue;
     const image = new Image();
     image.src = address ? address[1] : "";
     if (!address || !(await image.decode().then(() => image.naturalWidth > 0, () => false))) wrong.push("the logo did not come");
@@ -547,7 +549,7 @@ async function wrongPictures(section, srcs) {
 }
 
 // All that is asked of a finished slide, and what the answer tells of it: its lines, its
-// pictures as they stand, and the files of its logo.
+// pictures as they stand, the files of its logo, and whether that has the name beside it.
 async function inspect(asked) {
   await document.fonts.ready;
   const section = document.querySelector("section");
@@ -562,21 +564,22 @@ async function inspect(asked) {
     ...meeting(words),
     ...(await wrongPictures(section, asked.srcs)),
   ];
-  const pictures = [...section.querySelectorAll("img:not(.mark)")]
+  const pictures = [...section.querySelectorAll("img:not(.mark,.logo)")]
     .filter(shown)
     .map((image) => ({ src: image.getAttribute("src"), ...placed(image) }));
   const srcOf = (mark) => (mark.dataset.mark ? JSON.parse(mark.dataset.mark).src : "");
   const marks = [...section.querySelectorAll(".mark")].filter(shown).map(srcOf);
+  const named = [...section.querySelectorAll(".named")].some(shown);
   const fonts = [...new Set(words.map(({ own }) => familiesOf(getComputedStyle(own))[0]))].map(unquoted);
-  return { wrong: [...new Set(wrong)], parts, pictures, marks, fonts };
+  return { wrong: [...new Set(wrong)], parts, pictures, marks, named, fonts };
 }
 
 // The slide as it ended, for the document that is printed: every size, break and place
 // the fit found is in it. Its pictures get their words for people who do not see them.
 function finished(alts, name) {
   const section = document.querySelector("section");
-  [...section.querySelectorAll("img:not(.mark)")].filter(shown).forEach((image, at) => (image.alt = alts[at] || ""));
-  for (const mark of section.querySelectorAll(".mark:not(.word)")) {
+  [...section.querySelectorAll("img:not(.mark,.logo)")].filter(shown).forEach((image, at) => (image.alt = alts[at] || ""));
+  for (const mark of section.querySelectorAll(".mark:not(.word,.named)")) {
     if (mark.tagName === "IMG") mark.alt = name;
     else if (name) Object.assign(mark, { role: "img", ariaLabel: name });
   }
@@ -587,6 +590,13 @@ function finished(alts, name) {
 async function linesOfAll() {
   await document.fonts.ready;
   return [...document.querySelectorAll("section")].map((section) => partsDrawn(section).flatMap(({ lines }) => lines));
+}
+
+// Takes the name from beside each sign, and says whether there was one.
+function dropNames() {
+  const names = document.querySelectorAll(".named>.word");
+  for (const name of names) name.remove();
+  return names.length > 0;
 }
 
 // The slide is shown, every picture decoded with its frame, so that no shot is taken before
@@ -600,7 +610,7 @@ async function settled() {
 
 const FUNCTIONS = [
   shown, canvasFont, penFor, familiesOf, fontsAsked, facesBroken, lettersLacking, layLetters, linesWith, dropLetters, wordsDrawn, partsDrawn, nameOf,
-  wrongWords, wrongBreaks, paints, paintsAt, parts4, contrastOf, wrongWord, meeting, placed, wrongPictures, inspect, finished,
+  wrongWords, wrongBreaks, paints, paintsAt, parts4, contrastOf, wrongWord, meeting, placed, wrongPictures, inspect, finished, dropNames,
   linesOfAll, settled,
 ];
 const SCRIPT = [`const quoted = ${quoted};`, `const languageHere = ${languageHere};`, `const unquoted = ${unquoted};`, ...FUNCTIONS.map(String)]

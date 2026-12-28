@@ -173,10 +173,12 @@ async function base64(blob) {
 // A logo's parts as they are seen at a height of 160, or at a width of 1,600 where it
 // is longer than ten times its height: `one`, whether all of it is one color, and of
 // each part that hangs together and has at least 0.005 of the ink up to 40 of the
-// luminances in it, from the darkest to the lightest.
-async function parts({ width, height }) {
+// luminances in it, from the darkest to the lightest; `bare`, whether it is a sign alone.
+// `letters`: how many the brand's name has.
+async function parts({ width, height, letters }) {
   const source = await opened(await given());
   if (!source) return { refused: true };
+  const bare = isSign(source, { width, height, letters });
   const share = Math.min(160 / height, 1600 / width);
   const [w, h] = [width, height].map((side) => Math.max(1, Math.round(side * share)));
   const { context } = drawn(source, w, h);
@@ -215,12 +217,89 @@ async function parts({ width, height }) {
   const large = found.filter((values) => values.length >= ink * 0.005);
   return {
     one,
+    bare,
     parts: large.map((values) => {
       values.sort((a, b) => a - b);
       const count = Math.min(40, values.length);
       return Array.from({ length: count }, (_, at) => values[Math.floor((at * values.length) / count)]);
     }),
   };
+}
+
+// Whether a logo is a sign alone, which has no name in it: what is seen of it is at most 1.5 times
+// as wide as it is high, and it does not look as if it held words, as a name in two lines does, or
+// one round a badge.
+function isSign(source, { width, height, letters }) {
+  const share = 480 / Math.max(width, height);
+  const [w, h] = [width, height].map((side) => Math.max(1, Math.round(side * share)));
+  const { data } = drawn(source, w, h).context.getImageData(0, 0, w, h);
+  const ink = emptyBox();
+  for (let k = 0; k < w * h; k++) if (data[k * 4 + 3] > 24) takeIn(ink, k % w, Math.floor(k / w));
+  return ink.wide > 0 && ink.wide <= 1.5 * ink.high && !holdsWords(shapesOf(data, w, h), ink, letters);
+}
+
+// Letters are shapes of one color, each much smaller than the whole. The parts of a sign are few, or
+// repeat, as its dots and bars do. So words are at least five shapes of which none is like another, or
+// as many as the brand's name has letters, of three kinds, as in "Otto", or of two for a name of two
+// letters. Letters written in one stroke are not told so, nor are three of nearly one size.
+function holdsWords(shapes, ink, letters) {
+  const alike = (one, other) => Math.abs(one - other) <= 0.08 * Math.max(one, other);
+  const isSmall = ({ box, count }) => box.wide <= 0.5 * ink.wide && box.high <= 0.5 * ink.high && count >= 0.0004 * ink.wide * ink.high;
+  const small = shapes.filter(isSmall);
+  return small.some(({ color }) => {
+    const kinds = [];
+    const all = small.filter((one) => one.color.every((value, q) => Math.abs(value - color[q]) <= 48));
+    for (const { box, count } of all) {
+      const isKnown = kinds.some((kind) => alike(kind.box.wide, box.wide) && alike(kind.box.high, box.high) && alike(kind.count, count));
+      if (!isKnown) kinds.push({ box, count });
+    }
+    return kinds.length >= 5 || (all.length >= letters && kinds.length >= Math.min(3, letters));
+  });
+}
+
+// The separate shapes of a picture, { color, box, count: its pixels }: each hangs together and
+// changes its color nowhere at once. A hole is a shape too, of a color no ink has, as letters can
+// be cut out of a badge, but what lies around the picture is none.
+function shapesOf(data, w, h) {
+  const colorAt = (k) => (data[k * 4 + 3] > 127 ? data.subarray(k * 4, k * 4 + 3) : [-999, -999, -999]);
+  const done = new Uint8Array(w * h);
+  const shapes = [];
+  for (let start = 0; start < w * h; start++) {
+    if (done[start]) continue;
+    const box = emptyBox();
+    const sums = [0, 0, 0];
+    const stack = [start];
+    let count = 0;
+    done[start] = 1;
+    while (stack.length) {
+      const k = stack.pop();
+      const color = colorAt(k);
+      const x = k % w;
+      takeIn(box, x, Math.floor(k / w));
+      for (const q of [0, 1, 2]) sums[q] += color[q];
+      count++;
+      for (const next of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w]) {
+        if (next < 0 || next >= w * h || done[next]) continue;
+        const other = colorAt(next);
+        if ([0, 1, 2].some((q) => Math.abs(other[q] - color[q]) > 16)) continue;
+        done[next] = 1;
+        stack.push(next);
+      }
+    }
+    const isAround = sums[0] < 0 && (!box.left || !box.top || box.left + box.wide === w || box.top + box.high === h);
+    if (!isAround) shapes.push({ color: sums.map((sum) => sum / count), box, count });
+  }
+  return shapes;
+}
+
+const emptyBox = () => ({ left: 0, top: 0, wide: 0, high: 0 });
+function takeIn(box, x, y) {
+  const isFirst = !box.wide;
+  const [right, bottom] = [isFirst ? x : Math.max(box.left + box.wide - 1, x), isFirst ? y : Math.max(box.top + box.high - 1, y)];
+  box.left = isFirst ? x : Math.min(box.left, x);
+  box.top = isFirst ? y : Math.min(box.top, y);
+  box.wide = right - box.left + 1;
+  box.high = bottom - box.top + 1;
 }
 
 // ─── an .svg ──────────────────────────────────────────────────────────────
@@ -467,10 +546,10 @@ function withoutFont(all, rules) {
 
 // The page itself, with all of them in it.
 const FUNCTIONS = [
-  given, opened, drawn, prepare, look, seen, flattened, seeThrough, edgeOf, solidOf, sidesSeen, hexOf, base64, parts,
+  given, opened, drawn, prepare, look, seen, flattened, seeThrough, edgeOf, solidOf, sidesSeen, hexOf, base64, parts, isSign, holdsWords, shapesOf, takeIn,
   judge, judged, plainCss, addresses, rulesOf, pixels, drawnElements, withoutFont,
 ];
-const SCRIPT = FUNCTIONS.map(String).join("\n").replace(/<\/(script)/gi, "<\\/$1");
+const SCRIPT = [`const emptyBox = ${emptyBox};`, ...FUNCTIONS.map(String)].join("\n").replace(/<\/(script)/gi, "<\\/$1");
 const PAGE = `<!doctype html><meta charset="utf-8"><title>easycarouselkit</title><script>\n${SCRIPT}\n</script>`;
 
 module.exports = { PAGE };

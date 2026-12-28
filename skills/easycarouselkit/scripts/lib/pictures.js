@@ -549,7 +549,8 @@ async function readyLogo(browser, brand, faults, notes, times) {
   const files = [];
   const left = [];
   const swapped = [];
-  const seen = (logo) => seenLogo(browser, logo, times).catch((err) => {
+  const letters = (brand.name.match(/[\p{L}\p{N}]/gu) || []).length;
+  const seen = (logo) => seenLogo(browser, logo, letters, times).catch((err) => {
     if (err !== LATE) throw err;
     const [the, words] = brand.logoFile ? ["The logo", tooSlow(logo.type)] : ["The brand's logo", "takes too long to draw; give another file as logo, such as a PNG of it"];
     throw new Faults([...faults, fault(`${the} ${shown(cut(logo.named, 120))} ${words}`)]);
@@ -586,7 +587,7 @@ async function readyLogo(browser, brand, faults, notes, times) {
   return files.length ? { files } : null;
 }
 
-async function seenLogo(browser, { file, type, mime, bytes, ground }, times) {
+async function seenLogo(browser, { file, type, mime, bytes, ground }, letters, times) {
   const sides = type === "png" ? measure(bytes, type) : null;
   if (type === "png" && !sides) return { why: "is cut off" };
   if (sides && tooLarge(sides)) return { why: `has ${tooLarge(sides)}; give a smaller one` };
@@ -595,10 +596,10 @@ async function seenLogo(browser, { file, type, mime, bytes, ground }, times) {
     if (size.why) return size;
     // Every slide draws it, and judge() asks this of its own parts, without those of an .svg in it.
     if (size.parts > SVG_PARTS) return { why: `comes to more than ${grouped(SVG_PARTS)} parts once all its copies (use) are drawn; export it as PNG` };
-    const seen = await ask("parts", size);
+    const seen = await ask("parts", { ...size, letters });
     if (seen.refused) return { why: "is cut off or no picture Chrome can draw" };
     if (!seen.parts.length) return { why: "shows nothing" };
-    return { file: { file, mime, bytes, ...size, ground, one: seen.one, parts: seen.parts } };
+    return { file: { file, mime, bytes, ...size, ground, one: seen.one, bare: seen.bare, parts: seen.parts } };
   });
 }
 

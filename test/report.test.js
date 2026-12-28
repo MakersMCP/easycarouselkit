@@ -348,6 +348,14 @@ test("CAROUSEL.md says what to hand over and what to keep near its top, then not
   assert.match(text, /\n- LinkedIn: post the PDF.*\n- Facebook: it does not publish.*\n\nWhat each place takes was read on 2026-12-24 /);
 });
 
+test("CAROUSEL.md says on which slides the brand's name stands beside the logo", () => {
+  const lineOf = (look) => carouselMarkdown(facts(done("# Find the leak", { look, pdf: "none" })), TOLD).split("\n").find((line) => line.startsWith("- the logo"));
+  const logo = "source/brand/logo-01.svg";
+  assert.equal(lineOf({ logo }), "- the logo `source/brand/logo-01.svg`");
+  assert.equal(lineOf({ logo, named: [1] }), "- the logo `source/brand/logo-01.svg`, on slide 1 with the brand's name beside it");
+  assert.equal(lineOf({ logo, named: [1, 8] }), "- the logo `source/brand/logo-01.svg`, on slides 1 and 8 with the brand's name beside it");
+});
+
 test("for TikTok alone its own files come first in what to hand over, and the PNGs after them", () => {
   const handed = (places) => {
     const text = carouselMarkdown(facts(done("# a\n\n# b", { jpg: true, given: { for: places } })), TOLD);
