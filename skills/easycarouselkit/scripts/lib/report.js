@@ -167,7 +167,7 @@ function facts(done) {
 
 // The places the files in jpg/ are for, by the names people know them by.
 const jpegPlaces = ({ slides, for: names }) => jpegFor(
-  names, Math.max(...slides.map((slide) => slide.bytes)),
+  names, Math.max(...slides.map((slide) => slide.bytes)), slides.length,
 ).map((name) => PLACES.get(name).name);
 
 const sized = ({ slides, width, height }) => `${count(slides.length, "slide")} of ${width} x ${height}`;
@@ -188,7 +188,8 @@ const partsOf = ({ words, pictures }) => [...words.map(oneLine), ...pictures.map
 function summary(made, told) {
   const { slides, pdf, sheets, notes } = made;
   const along = [];
-  if (pdf) along.push(`${pdf.file}${made.for.includes("linkedin") ? " for LinkedIn" : ""}`);
+  // A card goes to LinkedIn as its picture, also where a PDF of it was asked for.
+  if (pdf) along.push(`${pdf.file}${made.for.includes("linkedin") && slides.length > 1 ? " for LinkedIn" : ""}`);
   if (slides.some((slide) => slide.jpg)) along.push(`jpg/ for ${list(jpegPlaces(made))}`);
   const over = tooMany(made.for, slides.length);
   const lines = [`${sized(made)} in ${shown(told.dir)}${along.length ? `, with ${list(along)}` : ""}.${over ? ` ${over}` : ""}`];
@@ -282,8 +283,9 @@ function slideSection(slide) {
 
 function posting(made) {
   if (!made.for.length) return [];
+  const { slides, width, height } = made;
   return [
-    "## How to post", "", ...made.for.map((name) => `- ${howToPost(name, made)}`), "",
+    "## How to post", "", ...made.for.map((name) => `- ${howToPost(name, { slides: slides.length, width, height })}`), "",
     `What each place takes was read on ${READ} and can be another by now.`, "",
   ];
 }

@@ -281,6 +281,21 @@ test("a single card, more slides than a place takes, several sheets and a folder
   assert.match(many, /\nLook at sheet\.jpg and sheet-2\.jpg before/);
 });
 
+test("nobody is told to post the PDF of a single card, which goes to LinkedIn as its picture", () => {
+  const told = (words, given, pdf) => {
+    const made = facts(done(words, { given: { for: ["linkedin", "instagram"], ...given }, pdf }));
+    return [summary(made, TOLD), carouselMarkdown(made, TOLD)];
+  };
+  for (const text of told("# 31 litres", {}, "none")) assert.doesNotMatch(text, /pdf|as slides|in their order/i);
+  const [, card] = told("# 31 litres", {}, "none");
+  assert.match(card, /\n## How to post\n\n- LinkedIn: post the picture\.\n- Instagram: post the picture\. /);
+  // One that was asked for by hand is named, and not as LinkedIn's.
+  const [asked] = told("# 31 litres", { pdf: "text" }, "text");
+  assert.match(asked, /^1 slide of 1080 x 1350 in \S+, with carousel\.pdf\.\n/);
+  const [two] = told("# 31 litres\n\n# Ask us", {}, "text");
+  assert.match(two, /^2 slides of 1080 x 1350 in \S+, with carousel\.pdf for LinkedIn\.\n/);
+});
+
 test("no name and no word adds a line to the summary or closes the code of CAROUSEL.md", () => {
   const made = facts(done("# a\nb", { notes: [note("font", "One\nline.")] }));
   const told = { ...TOLD, dir: "a`b\u202ec\nd" };

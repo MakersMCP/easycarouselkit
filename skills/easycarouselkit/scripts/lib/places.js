@@ -12,7 +12,8 @@
 //   formats  what it takes as pictures
 //   shapes   width by height, the tallest and the widest it shows whole
 //   alt      the most characters of the words for people who do not see the picture
-//   post     how to post there, and `tall` what is said besides of slides taller than 4:5
+//   post     how to post slides there, and `tall` what is said besides of slides taller than 4:5
+//   card     how to post a single card there, which is one picture on every place
 //   free     pixels at each edge that the place's own signs cover, by one vendor's
 //            measure, as no place tells it: at 1080 wide
 
@@ -43,6 +44,8 @@ const PLACES = new Map([
     },
     post: "Instagram: choose the pictures in their order; all are cropped to the shape of the first. A program that posts through Instagram's API has to turn them into JPEG. The words for people who do not see a picture are written for each one before posting.",
     tall: "These slides are taller than 4:5, the tallest it takes from a program.",
+    card: "Instagram: post the picture. A program that posts through Instagram's API has to turn it into JPEG. The words for people who do not see it are written before posting.",
+    tallCard: "This picture is taller than 4:5, the tallest it takes from a program.",
   }],
   ["linkedin", {
     name: "LinkedIn",
@@ -61,6 +64,7 @@ const PLACES = new Map([
       free: VENDOR,
     },
     post: "LinkedIn: post the PDF as a document, which is shown as slides; several pictures would become a collage. It asks for a title and cannot be changed once it is posted, and readers can download it. LinkedIn's own guide advises fewer than 10 pages.",
+    card: "LinkedIn: post the picture.",
   }],
   ["tiktok", {
     name: "TikTok",
@@ -79,6 +83,7 @@ const PLACES = new Map([
       free: VENDOR,
     },
     post: "TikTok: post the files in jpg/, as it takes no PNG. The words for people who do not see a picture can be written in its phone app alone.",
+    card: "TikTok: post the file in jpg/, as it takes no PNG. The words for people who do not see it can be written in its phone app alone.",
   }],
   ["x", {
     name: "X",
@@ -98,6 +103,7 @@ const PLACES = new Map([
       alt: "help.x.com",
     },
     post: "X: several pictures are a row to swipe on an iPhone and on the web, and were still a grid on Android in September 2026. It takes more than 4 pictures since 2026-11-12.",
+    card: "X: post the picture.",
   }],
   ["threads", {
     name: "Threads",
@@ -116,6 +122,7 @@ const PLACES = new Map([
       alt: "developers.facebook.com/docs/threads/overview",
     },
     post: "Threads: choose the pictures in their order.",
+    card: "Threads: post the picture.",
   }],
   ["facebook", {
     name: "Facebook",
@@ -131,6 +138,7 @@ const PLACES = new Map([
       formats: "developers.facebook.com/docs/graph-api/reference/page/photos",
     },
     post: "Facebook: it does not publish how many pictures one post takes, so look at the post before it goes out.",
+    card: "Facebook: post the picture.",
   }],
   ["bluesky", {
     name: "Bluesky",
@@ -147,14 +155,20 @@ const PLACES = new Map([
       alt: "github.com/bluesky-social/bsky",
     },
     post: "Bluesky: its own app takes 10 pictures; an app that still writes the older kind of post takes 4.",
+    card: "Bluesky: post the picture.",
   }],
 ]);
 
+// Whether a place gets the pictures themselves: LinkedIn gets several slides as the PDF, and a
+// single card as its picture.
+const getsPictures = (name, slides) => name !== "linkedin" || slides === 1;
+
 // The places that get a slide as JPEG, by the bytes its PNG has: one that takes no PNG in
-// its own app, and one that takes none as large. LinkedIn is not asked, as its slides are
-// the PDF.
-const jpegFor = (names, bytes) => names.filter((name) => name === "tiktok" || (name !== "linkedin" && bytes > PLACES.get(name).bytes));
-const wantsJpeg = (names, bytes = 0) => jpegFor(names, bytes).length > 0;
+// its own app, and one that takes none as large.
+const jpegFor = (names, bytes, slides) => names.filter(
+  (name) => name === "tiktok" || (getsPictures(name, slides) && bytes > PLACES.get(name).bytes),
+);
+const wantsJpeg = (names, bytes, slides) => jpegFor(names, bytes, slides).length > 0;
 
 // More slides than a place takes, as one sentence, or "". The answer has it in its
 // first line, as nothing else about a carousel matters there.
@@ -171,11 +185,10 @@ const some = (texts, more) => list([...texts.slice(0, FEW), ...(texts.length > F
 const named = (over) => some(over.map((one) => `${one.file} has ${size(one.bytes)}`), (rest) => `${rest} more are too large as well`);
 
 // The PNGs with more bytes than a place takes, for all places that take PNGs in one
-// sentence, and the files that go there in their place. TikTok has the JPEGs, and
-// LinkedIn the PDF.
+// sentence, and the files that go there in their place. TikTok has the JPEGs.
 function largePngs(places, files, jpgs) {
   const pngs = files.filter(({ file }) => file.endsWith(".png"));
-  const strict = places.filter(({ key, bytes }) => key !== "tiktok" && key !== "linkedin" && pngs.some((one) => one.bytes > bytes));
+  const strict = places.filter(({ key, bytes }) => key !== "tiktok" && getsPictures(key, pngs.length) && pngs.some((one) => one.bytes > bytes));
   if (!strict.length) return "";
   const bound = Math.min(...strict.map(({ bytes }) => bytes));
   const over = pngs.filter((one) => one.bytes > bound);
@@ -204,17 +217,18 @@ function checked(names, { slides, width, height, files, pdf }) {
   );
   const { pdf: pdfMost } = PLACES.get("linkedin");
   const document = files.filter(({ file }) => file === pdf);
-  if (names.includes("linkedin") && large(document, pdfMost).length) say(
+  if (names.includes("linkedin") && slides > 1 && large(document, pdfMost).length) say(
     `${named(document)}, and LinkedIn takes ${size(pdfMost)}; use fewer or smaller pictures in the slides.`,
   );
 
   const ratio = width / height;
+  const sized = `${slides === 1 ? "a picture" : "slides"} of ${width} x ${height}`;
   const cropped = places.filter(({ key, shapes }) => key !== "tiktok" && shapes.tallest !== null && ratio < shapes.tallest - 0.001);
   if (cropped.length) say(
-    `${list(cropped.map(({ name }) => name))} ${cropped.length === 1 ? "crops" : "crop"} slides of ${width} x ${height}, which are taller than 3:4; "shape": "4:5" is shown whole.`,
+    `${list(cropped.map(({ name }) => name))} ${cropped.length === 1 ? "crops" : "crop"} ${sized}, which ${slides === 1 ? "is" : "are"} taller than 3:4; "shape": "4:5" is shown whole.`,
   );
   if (names.includes("tiktok") && ratio > 9 / 16 + 0.001) say(
-    `TikTok puts bars above and below slides of ${width} x ${height}; "shape": "9:16" fills its screen.`,
+    `TikTok puts bars above and below ${sized}; "shape": "9:16" fills its screen.`,
   );
   if (names.includes("linkedin") && !pdf && slides > 1) say(
     `LinkedIn shows ${count(slides, "picture")} as a collage and only a PDF as slides; leave "pdf" out, and the run makes one.`,
@@ -222,10 +236,11 @@ function checked(names, { slides, width, height, files, pdf }) {
   return notes;
 }
 
-// How to post slides of this size at a place, as CAROUSEL.md says it.
-function howToPost(name, { width, height }) {
-  const { post, tall } = PLACES.get(name);
-  return tall && width / height < 4 / 5 - 0.001 ? `${post} ${tall}` : post;
+// How to post so many slides of this size at a place, as CAROUSEL.md says it.
+function howToPost(name, { slides, width, height }) {
+  const { post, tall, card, tallCard } = PLACES.get(name);
+  const [words, besides] = slides === 1 ? [card, tallCard] : [post, tall];
+  return besides && width / height < 4 / 5 - 0.001 ? `${words} ${besides}` : words;
 }
 
 module.exports = { PLACES, READ, howToPost, jpegFor, wantsJpeg, tooMany, checked };

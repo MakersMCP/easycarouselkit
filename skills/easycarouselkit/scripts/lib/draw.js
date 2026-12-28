@@ -354,7 +354,7 @@ async function drawOne(browser, setting, job, slide, book, { asks, draws }) {
     const name = twoDigits(slide.number);
     const png = job.run.write(`${name}.png`, checkedPng(await shoot(page, set), set, slide.number));
     // Where a place asks for one, or takes no PNG as large as this one.
-    const jpeg = wantsJpeg(job.set.for, png.bytes) && (await shoot(page, set, { format: "jpeg", quality: JPEG }));
+    const jpeg = wantsJpeg(job.set.for, png.bytes, job.outline.slides.length) && (await shoot(page, set, { format: "jpeg", quality: JPEG }));
     const jpg = jpeg ? job.run.write(`jpg/${name}.jpg`, jpeg) : null;
     const lines = seen.parts.flatMap((part) => part.lines);
     const alts = JSON.stringify(picturesOf(slide).map(({ alt }) => alt));

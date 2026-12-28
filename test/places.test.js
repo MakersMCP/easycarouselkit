@@ -13,7 +13,7 @@ test("the table has the places the call takes, in their order, all with the same
   assert.match(READ, /^\d{4}-\d\d-\d\d$/);
   for (const [key, place] of PLACES) {
     const members = ["name", "slides", "bytes", "pdf", "formats", "shapes", "alt", "free", "sources", "post"];
-    assert.deepEqual(Object.keys(place), [...members, ...(key === "instagram" ? ["tall"] : [])], key);
+    assert.deepEqual(Object.keys(place), [...members, ...(key === "instagram" ? ["tall", "card", "tallCard"] : ["card"])], key);
     const known = {
       slides: place.slides.most, bytes: place.bytes, pdf: place.pdf, formats: place.formats,
       shapes: place.shapes.tallest || place.shapes.widest, alt: place.alt, free: place.free,
@@ -44,8 +44,9 @@ test("a slide is made as JPEG too for TikTok, which takes no PNG, and for a plac
   assert.deepEqual(jpegFor(["instagram", "bluesky", "x"], 2e6), []);
   assert.deepEqual(jpegFor(["instagram", "bluesky", "x"], 2e6 + 1), ["bluesky"]);
   assert.deepEqual(jpegFor(["instagram", "bluesky", "x"], 6e6), ["bluesky", "x"]);
-  // LinkedIn gets the PDF.
-  assert.equal(wantsJpeg(["linkedin"], 9e6), false);
+  // LinkedIn gets the PDF of several slides, and a single card as its picture.
+  assert.equal(wantsJpeg(["linkedin"], 9e6, 2), false);
+  assert.deepEqual([wantsJpeg(["linkedin"], 5e6, 1), wantsJpeg(["linkedin"], 5e6 + 1, 1)], [false, true]);
 });
 
 const run = (names, more = {}) => {
@@ -118,8 +119,27 @@ test("a shape a place crops or puts bars on is said, and so is LinkedIn without 
 });
 
 test("Instagram's bound for programs is told of slides that are taller, and of no others", () => {
-  const of = (width, height, name = "instagram") => howToPost(name, { width, height });
+  const of = (width, height, name = "instagram") => howToPost(name, { slides: 2, width, height });
   assert.match(of(1080, 1920), / These slides are taller than 4:5, the tallest it takes from a program\.$/);
   for (const height of [1350, 1080]) assert.doesNotMatch(of(1080, height), /4:5/);
   assert.equal(of(1080, 1920, "tiktok"), PLACES.get("tiktok").post);
+});
+
+test("a single card is posted as one picture: no place speaks of slides, of swiping, of a PDF or of an order", () => {
+  const several = /slide|swip|PDF|document|collage|order|first|pictures|carousel|each/i;
+  for (const [shape, { width, height }] of SHAPES) for (const name of PLACE_NAMES) {
+    const words = howToPost(name, { slides: 1, width, height });
+    assert.match(words, new RegExp(`^${PLACES.get(name).name}: post the (?:picture|file in jpg/)[.,](?: .*\\.)?$`), `${name} at ${shape}`);
+    assert.doesNotMatch(words, several, `${name} at ${shape}`);
+    assert.equal(/taller than 4:5/.test(words), name === "instagram" && shape === "9:16", `${name} at ${shape}`);
+  }
+  for (const shape of SHAPES.keys()) for (const words of run(PLACE_NAMES, { slides: 1, shape, jpg: 9000, pdf: 120e6 })) {
+    assert.doesNotMatch(words, several, shape);
+  }
+  assert.deepEqual(run(["instagram"], { slides: 1, shape: "9:16" }), [
+    'Instagram crops a picture of 1080 x 1920, which is taller than 3:4; "shape": "4:5" is shown whole.',
+  ]);
+  assert.deepEqual(run(["linkedin"], { slides: 1, png: 5.2e6, jpg: 1e6 }), [
+    "01.png has 5.2 MB, and LinkedIn takes 5 MB a picture; post jpg/01.jpg there, the same as JPEG.",
+  ]);
 });

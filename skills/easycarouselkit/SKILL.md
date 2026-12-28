@@ -94,7 +94,7 @@ Show the user the outline before the run where the words are yours and not their
 1. Read what the run printed. The first line says how many slides, where they are, and whether a place takes fewer. After it come the gaps in square brackets, then every slide with the kind it was read as and its words. A slide of the wrong kind gets its kind written before its words.
 2. Open `sheet.jpg` in the new folder, and `sheet-2.jpg` and on where there are more than 12 slides (8 at 9:16). Look at each slide: does it say one thing, is a word alone on a line, is the picture cut where it matters, does the logo belong to this product. Open the PNG of a slide you doubt.
 3. Read `CAROUSEL.md`: notes on what to look at, the words and the alt text of each slide, how to post at each place, the fonts with their licenses.
-4. Hand over the PNGs, `carousel.pdf` for LinkedIn, which shows slides from a document alone, and the files in `jpg/` where CAROUSEL.md says so. Keep `source/` back: it is for changes and may hold font files the license does not let anybody pass on.
+4. Hand over the PNGs, `carousel.pdf` for LinkedIn, which shows slides from a document alone, and the files in `jpg/` where CAROUSEL.md says so. A single card has no PDF: it goes to LinkedIn as its picture. Keep `source/` back: it is for changes and may hold font files the license does not let anybody pass on.
 5. Tell the user what you were told: gaps, a font that is not there, a font with a commercial license, a picture that is too small. The kit posts nothing; the user does.
 
 ## Change it
