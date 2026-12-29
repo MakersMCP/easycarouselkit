@@ -8,7 +8,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { named, readText, readJson } = require("./files");
+const { named, lookOrNull, readText, readJson } = require("./files");
 const { refusal } = require("./faults");
 const { fontKind } = require("./fontfile");
 const { VALUES } = require("./call");
@@ -280,9 +280,10 @@ function inKit(dir, given) {
 //   kit       what fonts.json holds, or null
 //   unread    whether one is there that cannot be read as what easyfontkit writes
 function readFontsCss(given) {
-  const stat = fs.statSync(given, { throwIfNoEntry: false });
-  const file = stat && stat.isDirectory() ? path.join(given, "fonts.css") : given;
-  if (file !== given && !fs.lstatSync(file, { throwIfNoEntry: false })) throw refusal(
+  const stat = lookOrNull("statSync", given);
+  if (!stat) throw refusal(`There is no font folder ${named(given)}; give the folder easyfontkit made`);
+  const file = stat.isDirectory() ? path.join(given, "fonts.css") : given;
+  if (file !== given && !lookOrNull("lstatSync", file)) throw refusal(
     `${named(given)} holds no fonts.css; give the folder easyfontkit made, or its fonts.css`,
   );
   const blocks = cssBlocks(readText(file, TEXT_MOST, "a fonts.css"));

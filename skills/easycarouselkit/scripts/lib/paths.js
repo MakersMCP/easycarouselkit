@@ -16,7 +16,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { cut } = require("./params");
-const { named } = require("./files");
+const { named, withoutLogin } = require("./files");
 
 const PATH_MOST = 4095;
 // The most characters of a name given in a path.
@@ -49,7 +49,11 @@ const BOUNDS = {
   out: { most: PATH_MOST - OUT_ROOM, own: OWN_ROOM, makes: true, what: "a folder", why: `as a run makes files up to ${OUT_ROOM} bytes deeper in it` },
 };
 
-const pastBound = (label, value, n, { most, what, why }) => `${label} takes ${what} whose whole path is at most ${most} bytes, ${why}; give one with a shorter path, as this one has ${n}: ${cut(value)}`;
+// A path as a refusal here quotes it, and one name of it, which a login can be too.
+const quoted = (value) => cut(withoutLogin(value));
+const quotedName = (name) => cut(withoutLogin(`//${name}`).slice(2));
+
+const pastBound = (label, value, n, { most, what, why }) => `${label} takes ${what} whose whole path is at most ${most} bytes, ${why}; give one with a shorter path, as this one has ${n}: ${quoted(value)}`;
 
 // Why `value` as it is given is past its bound before it is read as a path, or "":
 // a value of 60 MB is refused so, with no whole path made of it.
@@ -88,13 +92,15 @@ function refusal(label, value, bound) {
   if (early) return early;
   const other = OTHER_FILES[label];
   if (other && other.is(lastName(value))) return other.words(value);
-  if (!bound.makes && ADDRESS.test(value)) return `${label} takes ${bound.what} of this computer, and easycarouselkit loads nothing from an address: ${INSTEAD[label] || "save it first and give its path"}, not ${cut(value)}`;
+  // A folder made of an address would have it in its name, and a password given in it.
+  if (bound.makes && (ADDRESS.test(value) || withoutLogin(value) !== value)) return `${label} takes a folder of this computer, not ${quoted(value)}`;
+  if (!bound.makes && ADDRESS.test(value)) return `${label} takes ${bound.what} of this computer, and easycarouselkit loads nothing from an address: ${INSTEAD[label] || "save it first and give its path"}, not ${quoted(value)}`;
   // A name ends at the system's own separator: on Linux and macOS a \ is a letter
   // of it.
   const name = String(value)
     .split(path.sep === "\\" ? /[\\/]/ : "/")
     .find((part) => part.length > NAME_MOST);
-  return name ? `${label} holds a name of ${name.length} characters, longer than the ${NAME_MOST} a disk takes for a name; give one with shorter names: ${cut(name)}` : "";
+  return name ? `${label} holds a name of ${name.length} characters, longer than the ${NAME_MOST} a disk takes for a name; give one with shorter names: ${quotedName(name)}` : "";
 }
 
 // Why the disk of the path `value` does not take it, or "": the whole path, with
@@ -121,12 +127,12 @@ function longForDisk(label, value, { own = 0, makes = false }) {
   }
   const size = bytes(whole);
   const rest = size + own - bytes(at);
-  if (past(`${at}${`${path.sep}a`.repeat(rest >> 1)}${"a".repeat(rest % 2)}`)) return `${label} is ${size} bytes as a whole path${own ? `, ${size + own} with what a run ${makes ? "makes" : "reads"} in it` : ""}, longer than the system takes; give one with a shorter path: ${cut(value)}`;
+  if (past(`${at}${`${path.sep}a`.repeat(rest >> 1)}${"a".repeat(rest % 2)}`)) return `${label} is ${size} bytes as a whole path${own ? `, ${size + own} with what a run ${makes ? "makes" : "reads"} in it` : ""}, longer than the system takes; give one with a shorter path: ${quoted(value)}`;
   // A folder a run makes is made on that disk with every name in it. A file it
   // reads can be on another, as one that is not mounted now, so the first name that
   // is not there says all there is: the file is not there.
   const name = (makes ? names : names.slice(0, 1)).find((each) => past(path.join(at, each)));
-  return name === undefined ? "" : `${label} holds a name of ${bytes(name)} bytes, longer than its disk takes; give one with shorter names: ${cut(name)}`;
+  return name === undefined ? "" : `${label} holds a name of ${bytes(name)} bytes, longer than its disk takes; give one with shorter names: ${quotedName(name)}`;
 }
 
 // The paths of a call as build() makes it, each with its label and its bound.

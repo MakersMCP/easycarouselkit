@@ -292,7 +292,10 @@ test("a font folder without a font file sends to this computer for the fonts it 
     () => read({ fonts: folder({ "FONTS.md": "x" }) }),
     (err) => err.faults && /holds no fonts\.css; give the folder easyfontkit made, or its fonts\.css$/.test(err.message),
   );
-  assert.throws(() => read({ fonts: path.join(dir, "no-fonts") }), (err) => err.faults && /no such file$/.test(err.message));
+  assert.throws(
+    () => read({ fonts: path.join(dir, "no-fonts") }),
+    (err) => err.faults && /^There is no font folder .*no-fonts; give the folder easyfontkit made$/.test(err.message),
+  );
 });
 
 test("the call that brings the fonts names a site by its host alone, and none for an address of this computer or one that is none", () => {

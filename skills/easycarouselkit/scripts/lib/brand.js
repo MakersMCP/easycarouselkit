@@ -14,7 +14,7 @@ const { spawnSync } = require("node:child_process");
 const { leftBehind } = require("./call");
 const { parse, rgb, contrast, ratio, isDark, wordsOn, WHITE, READS } = require("./color");
 const { turned, unused, pale } = require("./look");
-const { named, readBytes, readText, readJson, sizeText } = require("./files");
+const { named, lookOrNull, readBytes, readText, readJson, sizeText } = require("./files");
 const { note, refusal } = require("./faults");
 const { readFont } = require("./fontfile");
 const { readFontsCss, licenseOf, fontsCss, fontsJson, sameName, familyOf, factOf, object, own, textOf } = require("./fontscss");
@@ -44,13 +44,13 @@ const SYSTEM = { title: { family: "system-ui", weight: TITLE }, body: { family: 
 
 // ─── the two files of a brand folder ──────────────────────────────────────
 
-const exists = (file) => Boolean(fs.lstatSync(file, { throwIfNoEntry: false }));
+const exists = (file) => lookOrNull("lstatSync", file) !== null;
 
 // The folder of a brand and its two files, those that are there: the folder itself,
 // or either file in its place. A run of easybrandkit with a list of steps leaves the
 // kit in brand/.
 function filesOf(given) {
-  const stat = fs.statSync(given, { throwIfNoEntry: false });
+  const stat = lookOrNull("statSync", given);
   if (!stat) throw refusal(`There is no brand folder ${named(given)}; give the folder easybrandkit made`);
   const names = ["brand.json", "_brand.yml"];
   if (!stat.isDirectory()) {

@@ -10,7 +10,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const calls = require("./call");
-const { named, digest, readBytes, readHead, readJson, readText } = require("./files");
+const { named, lookOrNull, digest, readBytes, readHead, readJson, readText } = require("./files");
 const { refusal } = require("./faults");
 const { factOf, object, own, textOf } = require("./fontscss");
 const { KINDS, SLIDES } = require("./outline");
@@ -53,13 +53,13 @@ function later(a, b) {
 
 // The folder of an earlier carousel, by itself or by its carousel.json.
 function folderOf(given) {
-  const stat = fs.statSync(given, { throwIfNoEntry: false });
+  const stat = lookOrNull("statSync", given);
   if (!stat) throw refusal(`There is no earlier carousel ${named(given)}; ${ask}`);
   if (!stat.isDirectory()) {
     if (path.basename(given) !== "carousel.json") throw refusal(NO_CAROUSEL(given));
     return path.dirname(path.resolve(given));
   }
-  if (!fs.lstatSync(path.join(given, "carousel.json"), { throwIfNoEntry: false })) throw refusal(
+  if (!lookOrNull("lstatSync", path.join(given, "carousel.json"))) throw refusal(
     `${named(given)} holds no carousel.json; ${ask}`,
   );
   return path.resolve(given);

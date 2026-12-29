@@ -31,6 +31,14 @@ const REFUSALS = [
     /^--fonts takes a font kit of this computer, .*: make a font folder from that site with easyfontkit first, not /,
   ],
   [{ outline: "a.md", logo: "https://acme.example/l.svg" }, /^--logo takes a file of this computer, /],
+  ...["//", "\\\\", "https://"].map((sign) => [
+    { outline: "a.md", out: `${sign}ada:word@files.example/x` }, `--out takes a folder of this computer, not ${sign}...@files.example/x`,
+  ]),
+  [{ outline: "a.md", out: "https://files.example/x" }, "--out takes a folder of this computer, not https://files.example/x"],
+  [
+    { outline: "a.md", brand: `//ada:${"word".repeat(70)}@files.example/x` },
+    /^--brand holds a name of 298 characters, .*; give one with shorter names: \.\.\.@files\.example$/,
+  ],
   [{ outline: "a.md", pictures: ["shots", "https://acme.example/shots"] }, /^--pictures takes a folder of this computer, /],
   [
     { outline: "a.md", brand: "b/".repeat(2040) },

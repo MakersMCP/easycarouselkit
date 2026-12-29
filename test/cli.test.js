@@ -4,10 +4,11 @@
 // code, and that nothing is left behind.
 
 const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
-const { dir, cli, withParams } = require("./helpers");
+const { dir, CLI, cli, withParams } = require("./helpers");
 const { noFile } = require("./params-kit");
 const { USAGE } = require("../skills/easycarouselkit/scripts/easycarouselkit");
 
@@ -47,6 +48,70 @@ test("an outline's file is refused where it is a folder, a link, longer than 64 
     assert.match(r.stderr, expected);
   }
   assert.deepEqual(fs.readdirSync(dir).sort(), before);
+});
+
+// The kit on a Windows that cannot reach a share, and an outline whose picture is not there,
+// which ends a run before its folder is made.
+const NO_SHARE = path.join(__dirname, "fixtures", "no-share.js");
+const withoutShare = (argv, options = {}) =>
+  spawnSync(process.execPath, ["--require", NO_SHARE, CLI, ...argv], { cwd: dir, encoding: "utf8", timeout: 120000, ...options });
+const NO_LAMP = "# One\n\n![A lamp](no-lamp.png)\n";
+
+test("what lies on a share that Windows cannot reach, or below a file, is told as what is not there, whichever option names it", () => {
+  const at = "//nas.example/work/x";
+  fs.mkdirSync(path.join(dir, "of-share"));
+  write("of-share/brand", "a file");
+  // Elsewhere the way up from the share ends in a folder that is there.
+  const noDrive = process.platform === "win32" ? `Cannot write to ${at}: the drive or share is not there` : "";
+  for (const [params, words] of [
+    [{ outline: `${at}.md` }, `There is no file "${at}.md". `],
+    [{ outline: NO_LAMP, brand: at }, `There is no brand folder ${at}; `],
+    [{ outline: NO_LAMP, brand: "of-share" }, "of-share holds no brand.json and no _brand.yml; "],
+    [{ outline: NO_LAMP, fonts: at }, `There is no font folder ${at}; `],
+    [{ outline: NO_LAMP, logo: at }, `Cannot read ${at}: `],
+    [{ outline: NO_LAMP, pictures: [at] }, `There is no folder and no file ${at} to take pictures from`],
+    [{ carousel: at }, `There is no earlier carousel ${at}; `],
+    [{ outline: NO_LAMP, out: at }, noDrive],
+  ]) {
+    const r = withoutShare(["--params", "-"], { input: JSON.stringify(params) });
+    assert.equal(r.status, 2, r.stderr);
+    assert.ok(r.stderr.includes(words), r.stderr);
+    assert.doesNotMatch(r.stderr, /unknown error/);
+  }
+});
+
+test("a folder this user may not look into is told in the kit's words, whichever option names what lies in it", (t) => {
+  if (process.platform === "win32" || process.getuid() === 0) return t.skip("no folder can be made here that this user may not look into");
+  const shut = path.join(dir, "shut");
+  fs.mkdirSync(shut);
+  fs.chmodSync(shut, 0);
+  try {
+    for (const [params, at] of [
+      [{ outline: NO_LAMP, brand: "shut/brand" }, "shut/brand"],
+      [{ outline: NO_LAMP, fonts: "shut/fonts" }, "shut/fonts"],
+      [{ carousel: "shut/posts" }, "shut/posts"],
+      [{ outline: NO_LAMP, out: "shut/new" }, "shut/new"],
+    ]) {
+      const r = withParams(params);
+      assert.equal(r.status, 2, r.stderr);
+      assert.match(r.stderr, new RegExp(`Cannot look at \\S*${at}: permission denied`));
+    }
+  } finally {
+    fs.chmodSync(shut, 0o700);
+  }
+});
+
+test("a file or a folder is told without the password of an address given for it, also where Windows looks for its host", () => {
+  const shares = ["//ada:PLANTED@files.example/x", "\\\\ada:PLANTED@files.example\\x", "//ada:a/PLANTED@files.example/x"];
+  for (const typed of [...shares, "https://ada:PLANTED@files.example/x"]) {
+    const options = ["--brand", "--fonts", "--logo", "--pictures", "--out"].map((name) => [NO_LAMP, name, typed]);
+    const calls = [[`${typed}.md`], [typed, "b.md"], [`--picture=${typed}`], ["--carousel", typed], ["--carousel", `${typed}.pdf`]];
+    for (const argv of [...calls, ...options]) for (const SHARE_ANSWERS of ["UNKNOWN", "EPERM"]) {
+      const r = withoutShare([...argv, "--json"], { env: { ...process.env, SHARE_ANSWERS } });
+      assert.equal(r.status, 2, r.stderr);
+      assert.doesNotMatch(r.stderr + r.stdout, /PLANTED/, argv.join(" "));
+    }
+  }
 });
 
 test("a name that would act on a terminal is told with a space or ? in its place, a line break too, and as escapes in the JSON", () => {

@@ -7,6 +7,7 @@ const version = require("./lib/version");
 const { OUTLINE_MOST, judged, merged, settled } = require("./lib/call");
 const { Faults, fault, refusal, stopAt, asList } = require("./lib/faults");
 const { spellingAt, paramsForm, takeParams, removedWords, cut, cutJson } = require("./lib/params");
+const { withoutLogin } = require("./lib/files");
 const { BOUNDS, tooLong, givenRefusal, startRefusal, diskRefusal, defaultRefusal, defaultName } = require("./lib/paths");
 const { shown, terminal, toJson, grouped, count } = require("./lib/text");
 const outlines = require("./lib/outline");
@@ -146,7 +147,7 @@ function readArgv(argv) {
       // Several folders of pictures, as a comma can stand in a folder's name.
       if (name === "--pictures") r.raw.set("pictures", [...(r.raw.get("pictures") || []), value]);
       else r.raw.set(name.slice(2), value);
-    } else if (arg.startsWith("-") && arg.length > 1 && !isText(arg)) throw new Error(`Unknown option: ${cut(arg)}`);
+    } else if (arg.startsWith("-") && arg.length > 1 && !isText(arg)) throw new Error(`Unknown option: ${cut(name)}`);
     else r.outlines.push(arg);
   }
   return r;
@@ -210,7 +211,7 @@ function build(r) {
   };
   if (call.help || call.version) return call;
   if (r.outlines.length > 1) throw new Error(
-    `Give one outline, and ${r.outlines.length} were given: ${r.outlines.slice(0, 3).map((each) => shown(cut(each, 40))).join(", ")}; put all slides into one file, or quote a text`,
+    `Give one outline, and ${r.outlines.length} were given: ${r.outlines.slice(0, 3).map((each) => shown(cut(withoutLogin(each), 40))).join(", ")}; put all slides into one file, or quote a text`,
   );
   if (!r.outlines.length && raw("carousel") === undefined) throw new Error(
     `Give the outline, a file or the text itself, or --carousel with an earlier carousel, for example: ${example}`,
@@ -273,7 +274,7 @@ function textOf(call, earlier) {
   if (call.outline.text !== undefined) return call.outline.text;
   const { file } = call.outline;
   // Two mistakes look alike here: a wrong path, and words with no sign before them.
-  if (!fs.existsSync(file)) throw refusal(`There is no file "${shown(cut(file))}". If these are the words, begin them with "# "`);
+  if (!fs.existsSync(file)) throw refusal(`There is no file "${shown(cut(withoutLogin(file)))}". If these are the words, begin them with "# "`);
   return require("./lib/files").readText(file, OUTLINE_MOST, "an outline");
 }
 
