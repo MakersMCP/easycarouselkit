@@ -10,7 +10,7 @@ const test = require("node:test");
 const { spawnSync } = require("node:child_process");
 const { dir } = require("./helpers");
 const {
-  readBytes, readHead, readText, readJson, digest, stillGiven, sizeText, jsonShape,
+  readBytes, readHead, readText, readJson, digest, stillGiven, sizeText, jsonShape, withoutLogin,
 } = require("../skills/easycarouselkit/scripts/lib/files");
 
 const at = (name) => path.join(dir, name);
@@ -75,4 +75,9 @@ test("a file read more than once has to stay as it was to the end of the run", (
 test("sizes are written for people, and a digest is the SHA-256 of the bytes", () => {
   assert.deepEqual([9, 65536, 1572864].map(sizeText), ["9 bytes", "64 KiB", "1.5 MiB"]);
   assert.equal(digest(Buffer.from("abc")), crypto.createHash("sha256").update("abc").digest("hex"));
+});
+
+test("a path that holds no login is quoted whole, also one with an @ in a name of a folder, on a disk or on a share", () => {
+  for (const at of ["file:///C:/Users/ada@home/x", "//C:/Users/ada@home/x", "C:/ada@home/x", "//server/share/a@b", "notes: draft @ home.md"]) assert.equal(withoutLogin(at), at);
+  assert.equal(withoutLogin("//ada:PLAN/TED@files.example/x"), "//...@files.example/x");
 });
