@@ -53,6 +53,7 @@ test("on the command line a flag takes the next word, --pictures once for each p
     [["a.md", "b.md"], "Give one outline, and 2 were given: a.md, b.md; put all slides into one file, or quote a text"],
     [["--outline", "a.md"], "Unknown option: --outline"],
     [["-x"], "Unknown option: -x"],
+    [["-wat=//ada:word@files.example/x"], "Unknown option: -wat"],
     [["-slides.md"], "Unknown option: -slides.md"],
   ]) assert.equal(refused(() => parse(argv)), expected);
   // Help and version ask nothing more of the call.

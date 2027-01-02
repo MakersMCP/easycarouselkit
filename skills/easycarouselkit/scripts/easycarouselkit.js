@@ -147,7 +147,7 @@ function readArgv(argv) {
       // Several folders of pictures, as a comma can stand in a folder's name.
       if (name === "--pictures") r.raw.set("pictures", [...(r.raw.get("pictures") || []), value]);
       else r.raw.set(name.slice(2), value);
-    } else if (arg.startsWith("-") && arg.length > 1 && !isText(arg)) throw new Error(`Unknown option: ${cut(name)}`);
+    } else if (arg.startsWith("-") && arg.length > 1 && !isText(arg)) throw new Error(`Unknown option: ${cut(eq > 0 ? arg.slice(0, eq) : arg)}`);
     else r.outlines.push(arg);
   }
   return r;
