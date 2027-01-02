@@ -182,7 +182,7 @@ test("README.md's picture is there, said in words, small, and not in npm's packa
   const { width, height } = measure(bytes, "png");
   assert.ok(width >= 1660 && width > height, `${width} x ${height}`); // twice the width GitHub shows it at
   // npm takes these, package.json and nothing else.
-  assert.deepEqual(JSON.parse(text("package.json")).files, ["skills", "README.md", "LICENSE"]);
+  assert.deepEqual(JSON.parse(text("package.json")).files, ["skills", "cordis.patch.yml", "README.md", "LICENSE"]);
   assert.equal(fs.existsSync(path.join(root, ".npmignore")), false);
   const outlines = fs.readdirSync(path.join(__dirname, "fixtures/readme")).filter((name) => name.endsWith(".md"));
   assert.deepEqual(outlines, ["hopla.md", "makersmcp.md", "tidewell.md"]);

@@ -105,6 +105,18 @@ copilot plugin marketplace add MakersMCP/easycarouselkit
 copilot plugin install easycarouselkit@easycarouselkit
 ```
 
+In Pi it is one package:
+
+```bash
+pi install npm:easycarouselkit
+```
+
+In DeepSeek Harness it is a plugin of a profile, here of `web`:
+
+```bash
+dsh plugin --profile web add easycarouselkit
+```
+
 Then ask as usual:
 
 > Make a LinkedIn carousel out of our release notes, in our site's colors

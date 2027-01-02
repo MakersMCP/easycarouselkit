@@ -1,0 +1,8 @@
+- insert:
+    - id: easycarouselkit
+      name: '@deepseek-ai/dsh-skill-filesystem'
+      config:
+        providerName: easycarouselkit
+        includeDefaultRoots: false
+        customSkillDirs:
+          - !!js process.getBuiltinModule('node:module').createRequire(baseUrl + 'package.json').resolve('easycarouselkit/package.json').replace(/package\.json$/, 'skills')
